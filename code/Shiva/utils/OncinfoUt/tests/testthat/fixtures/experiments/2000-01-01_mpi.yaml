@@ -1,0 +1,17 @@
+tasks: ["DEAnalysis"]
+purpose: To test some functions
+params:
+  DEAnalysis:
+    slurm:
+      name: test
+      execTime: "01:00:00"
+      emailAddress: "test@test.com"
+      splitOver:
+        - paramName: dataset
+          paramVals: [ 'apple', 'orange' ]
+        - paramName: pval
+          paramVals: [ 0.01, 0.05, 0.10 ]
+      shell: |-
+        Do some script for dataset=`slurm[['splitParam']][['dataset']]` and pval=`slurm[['splitParam']][['pval']]`
+        You can use this special 'slurmOutPath' in your job template which is under 'taskPath' with the correct name.
+        It will expand to: `slurmOutPath`

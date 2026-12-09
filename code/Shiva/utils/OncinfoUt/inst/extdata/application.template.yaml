@@ -1,0 +1,42 @@
+# You can use this structure for application config file.
+
+purpose: | # Mandatory. I used | here to have a possibly multiline purpose.
+  2024-05-10, Habil started developing this pipeline to do DE analysis
+  on the rapamycin mouse data. See PMID: 19649301.
+proj: # Mandatory
+  name: name_of_the_project
+log: # This can be overwritten by experiment task config
+  threshold: INFO # FATAL, ERROR, WARNING, SUCCESS, INFO, DEBUG, TRACE
+resultMidfix: subproj # The results would be under name_of_the_project/result/subproj folder
+params:
+  common: # All sub-items are visible to all tasks
+    slurm: # This item and its sub-items are used in cluster job submitting
+      emailAddress: some_address@some_domain.xyz
+      execTime: "01:00:00" # This can be overwritten by experiment task config
+  task1:
+    purpose: "2024-05-08, Habil made this task to find the DE genes." # Mandatory
+    slurm:
+      name: tsk1
+      shell: |
+        some
+        bash
+        code
+        with
+        templating
+  task2:
+    purpose: "2024-05-10, Habil made this task to plot the heatmaps of DE genes." # Mandatory
+    slurm:
+      name: tsk2
+      shell: |
+        some
+        R
+        script
+        calling
+        by
+        Rscript
+        command
+datasets: # Mandatory
+  2022_first:
+    midPath: some/path/under/data/folder
+  2022_second:
+    midPath: another/path/under/data/folder

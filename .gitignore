@@ -1,0 +1,3 @@
+.DS_Store
+## Results of every pipeline (result/<project>/<experiment>/), not versioned.
+/result/

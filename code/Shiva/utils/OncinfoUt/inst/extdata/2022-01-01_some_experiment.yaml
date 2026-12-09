@@ -1,0 +1,19 @@
+purpose: | # Mandatory. I used | here to have a possibly multiline purpose.
+  Habil designed this experiment on 2024-05-10, to do DE analysis and plot
+  on the rapamycin mouse data. See PMID: 19649301.
+proj: # Mandatory
+  basePath: /proj/parent/directory # Where the 'data' and 'result' folders are located inside a 'proj' folder
+dataset: 2022_first
+tasks: [ "task1", "task2" ] # Mandatory
+params:
+  task1:
+    alpha: 1
+    doSomething: FALSE
+  task2:
+    slurm:
+      execTime: "13:00:00"
+      queue: "development"
+    theta: 6.2
+    learning:
+      rate: 0.001
+      depth: 12

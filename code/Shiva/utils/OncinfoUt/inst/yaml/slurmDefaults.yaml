@@ -1,0 +1,60 @@
+logFolder: log
+folder: job
+template:
+  header: |
+    #!/bin/bash
+    #SBATCH -J `slurm[['jobName']]` # job name
+    #SBATCH -o `slurmOutPath`/`slurm[['logFolder']]`/`slurm[['name']]`.out%j # output and error file name (%j expands to jobID)
+    #SBATCH --ntasks-per-node `slurm[['tasksPerNode']]` # number of tasks to invoke on each node
+    #SBATCH --kill-on-invalid-dep `ifelse(slurm[['killOnInvalidDep']], "yes", "no")`
+    #SBATCH -N `slurm[['nodes']]` # total number of nodes requested
+    #SBATCH -p `slurm[['queue']]` # queue (partition) -- normal, development, etc.
+    #SBATCH -t `slurm[['execTime']]` # run time (hh:mm:ss)
+    #SBATCH --mail-user=`slurm[['emailAddress']]`
+    #SBATCH --mail-type=begin # email me when the job starts
+    #SBATCH --mail-type=end # email me when the job finishes
+    `ifelse(is.null(slurm[['account']]), "", paste0("#SBATCH -A ", slurm[['account']], "\n"))`
+    `ifelse(is.null(slurm[['cpusPerTask']]), "", paste0("#SBATCH --cpus-per-task ", slurm[['cpusPerTask']], "\n"))`
+    source "`slurm[['template']][['settings']]`"
+
+  pullImage: |
+    module load `slurm[['singularity']][['module']]` || true
+    LOCAL_SIF_IMAGE=`slurm[['singularity']][['folder']]`/`slurm[['singularity']][['tag']]`.sif
+    singularity pull "$LOCAL_SIF_IMAGE" docker://`slurm[['singularity']][['dockerRepo']]`:`slurm[['singularity']][['tag']]`
+  ## The '--nv' switch is to enable nvidia devices in singularity in case we are in a queue with GPUs.
+  ## You will get a warning for other queues which you can simply ignore.
+  singularityRun: singularity run --nv `slurm[['singularity']][['bindings']]` "$LOCAL_SIF_IMAGE"
+  shellRunner: bash
+  shellFileExtension: .sh
+  slurmFileExtension: .slurm
+  ## If we detect that we are NOT in SLURM (by checking SLURM_JOB_ID), we do NOT use 'srun',
+  ## to be able to simply run the slurm file with 'bash' after ssh to a compute node.
+  ## Otherwise, we use 'srun' to run the job file (itself or through singularity).
+  ## It will run the command in all nodes and '--ntasks-per-node' times for each node.
+  beforeRun: |-
+    RUN_FOLLOWING_COMMAND=""
+    if [ -n "$SLURM_JOB_ID" ]; then
+      RUN_FOLLOWING_COMMAND="srun "
+    fi
+    $RUN_FOLLOWING_COMMAND
+  ## Do not use variables that will be defined in the setting files here!!!
+  ## These files are symlinks to the following ones in TACC clusters:
+  ## proj/genetwork/code/Habil/utils/oncinfo_settings
+  ## proj/genetwork/code/Habil/utils/singularity_settings
+  settings: /work/03270/zare/Install/oncinfo_settings
+  singularity_settings: /work/03270/zare/Install/singularity_settings
+  shellHeader: |
+    #!/bin/bash
+    Rscript --vanilla -e "invisible(OncinfoUt::saveInfo(outPath='`slurmOutPath`/`slurm[['folder']]`', fileNamePrefix='job_${SLURM_JOB_ID}_'))" || true
+singularity:
+  folder: $ZARE_SING
+  dockerRepo: habilzare/oncinfo
+  module: tacc-apptainer
+  tag: ""
+  bindings: ""
+queue: normal
+nodes: 1
+tasksPerNode: 1
+killOnInvalidDep: yes
+doSubmit: FALSE
+doJustShellFile: FALSE

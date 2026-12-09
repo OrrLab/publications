@@ -1,0 +1,5 @@
+## Input data is not versioned. In the developer's checkout, data is a symlink
+## to the lab's data folder. Results go to <repository root>/result/.
+/data
+## Editor backups
+*~

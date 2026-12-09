@@ -1,0 +1,24 @@
+purpose: "Briefly write down the purpose of this application/pipeline"
+log:
+  threshold: INFO
+proj:
+  name: OncinfoUtExamples_DE
+  basePath: "~"
+resultMidfix: "basic"
+params:
+  prepare_aml_mds:
+    purpose: "Prepare AML and MDS datasets for the next steps"
+    taskFolder: aml_mds
+    outputFileName: "aml_mds.RData"
+  analyzeDE:
+    purpose: "Run DE analysis"
+    taskFolder: de
+  reportDE:
+    purpose: "Write the report for the results of the DE analysis."
+    taskFolder: de
+  plotDE:
+    purpose: "Generate the heatmaps for the results of the DE analysis."
+    taskFolder: de
+datasets:
+  Leukemia_2024:
+    midPath: Leukemia/2024

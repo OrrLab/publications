@@ -1,0 +1,5 @@
+purpose: "Run the DE analysis for the combined AML and MDS data, with high lfc cutoff"
+basedOn: 2024-08-01_analyze_main_dataset
+params:
+  reportDE:
+    lfCutoff: 0.3

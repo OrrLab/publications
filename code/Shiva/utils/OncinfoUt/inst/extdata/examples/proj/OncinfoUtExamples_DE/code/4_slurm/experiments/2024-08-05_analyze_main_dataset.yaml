@@ -1,0 +1,16 @@
+purpose: "Run the DE analysis for the combined AML and MDS data"
+dataset: Leukemia_2024
+proj:
+  basePath: "~"  ## Change this to the actual path that you expect to have your data and results on the cluster
+tasks:
+  - analyzeDE
+params:
+  analyzeDE:
+    stringsToGlue:
+      inputFile: "{datasetPath}/aml_mds.RData"
+      outputFile: "{taskPath}/fitB.RData"
+    designExpression: "~ label"
+    slurm:
+      emailAddress: someone@uthscsa.edu
+      execTime: "01:00:00"
+      queue: development

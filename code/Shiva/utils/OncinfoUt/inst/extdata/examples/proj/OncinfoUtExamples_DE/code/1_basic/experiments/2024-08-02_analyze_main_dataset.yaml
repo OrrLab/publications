@@ -1,0 +1,17 @@
+purpose: "Run the DE analysis for the combined AML and MDS data"
+dataset: Leukemia_2024
+tasks:
+  - prepare_aml_mds
+  - analyzeDE
+  - reportDE
+  - plotDE
+params:
+  common:
+    pvalueCutoff: 0.05
+    lfCutoff: 0.2
+  prepare_aml_mds:
+    outputType: SYMBOL
+  analyzeDE:
+    designExpression: "~ label"
+  reportDE:
+  plotDE:

@@ -1,0 +1,23 @@
+## Load all required libraries throughout all the tasks.
+source("libraries.R")
+
+## Interactively choose one of the experiments in your experiment folder.
+experiment <- setExperiment()
+
+## Load settings in a list named 'config'.
+source("settings.R")
+
+## Use the 'tasks' field in the experiment yaml file.
+tasks <- config$tasks
+## Optional. Allow the user to interactively choose a subset of tasks.
+tasks <- chooseFrom(what="task", allOptions=tasks, doAllowMultiple=TRUE)
+
+## Now loop over all tasks
+for (task in tasks[tasks!="none"]) {
+    ## Load the "merged" task parameters.
+    taskParams <- getTaskParams(config=config, task=task)
+    ## Create the output directory of this task
+    dir.create(taskParams[['taskPath']], recursive=TRUE, showWarnings=FALSE)
+    ## Run the task's code.
+    source(file.path("script", paste0(task, ".R")))
+}

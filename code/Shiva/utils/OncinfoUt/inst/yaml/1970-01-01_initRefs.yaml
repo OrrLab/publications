@@ -1,0 +1,13 @@
+## Do not use environment variables for topDir. We need to create mpi file from R script.
+topDir: /work/03270/zare/proj/alzheimer/data
+threads: 100
+slurm:
+  name: initRefs
+  singularity:
+    tag: oncinfo-0.2-dev
+  queue: normal
+  execTime: "03:00:00"
+  emailAddress: zare@uthscsa.edu
+  shell: |
+    cd "`outputPath`" || exit 1
+    make -j all TOOL_THREADS=`threads`

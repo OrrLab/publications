@@ -1,0 +1,484 @@
+---
+title: "OncinfoUt: Facilitating experiments for computational biology"
+author: "Mohsen Tabar and Habil Zare"
+date: "`r format(Sys.time(), '%B %d, %Y')`"
+vignette: >
+  %\VignetteIndexEntry{1. Introduction}
+  %\VignetteKeywords{Computational Biology, Experiments, YAML files}
+  %\VignettePackage{OncinfoUt}
+  %\VignetteEngine{knitr::rmarkdown}
+output:
+  BiocStyle::html_document:
+    number_sections: yes
+    toc: true
+---
+
+
+```{r style, echo=FALSE, results='asis'}
+BiocStyle::markdown()
+```
+
+```{r initialize, results="hide", warning=FALSE, message=FALSE, echo=FALSE}
+library(OncinfoUt)
+getExampleResource <- function(...) system.file("extdata/examples/proj/OncinfoUtExamples_DE/code", ..., package="OncinfoUt")
+```
+
+# Introduction
+
+We've developed `r Biocpkg("OncinfoUt")` package to facilitate reusing pipelines in computational biology
+and also easily configure them to have reproducible results without concerns and much effort.
+We are using some kind of framework to run the experiments and keep their results.
+We also heavily use *YAML* files as configuration of the pipelines.
+We encourage you to have a basic knowledge of *YAML* format before continuing.
+
+# The general idea
+
+For any pipeline that you have in mind, first split it to some *task*s.
+We call a bunch of these tasks that would be run sequentially to produce the desired results an *experiment*.
+To keep the order of the experiments that we may run for any particular pipeline,
+we use this pattern for their names: "YYYY-MM-DD_any_meaningful_name_describing_the_purpose".
+
+The idea is that we have some configurations which are pipeline-related.
+For example, list of available tasks to build the pipeline,
+or anything that the tasks need outside their codes that are not experiment-specific.
+We will give you some examples to better understand this concept.
+Anyway, we will keep such settings in a file naming *application.yaml*.
+Any experiment has definitely its own settings.
+Any parameter, the data to be used as the input, and so on.
+We keep those settings in a file naming *{{experiment}}.yaml*.
+Therefore, you will have one *application.yaml* file and many experiment yaml files.
+
+At the start of the code of any task, we load these yaml files and merge them
+and then return an R list which are the final parameters of that specific task.
+Your task should only rely on this list and must reproduce exactly the same results
+when called again with the same list. This is really easy to achieve:
+Your task code should not use any parameter outside of this list.
+Think of your task as a function that has only one big list as the input parameter, and nothing else.
+
+# Project structure
+
+On top of everything, we have a 'proj' folder.
+Usually it resides on the home folder "~", but for any reason it may be somewhere else.
+For example when we are working on a cluster
+and usually the home folder is not enough to keep all the data and results for us.
+
+This folder may contain many projects that we are working on.
+In the Oncinfo lab, every project has its own repository which can be cloned.
+We specify the project with their names, e.g. 'alzheimer', 'dementia', etc.
+
+Inside any project, we have three major folders: 'data', 'result', and 'code'.
+Any data that we may download will be in the data folder.
+All the results that we would generate would be in the result folder.
+The code folder can have many applications (or subproject let say) related to the main project.
+You can structure your applications there.
+We usually put the name of the main developer on top,
+but any other appropriate structuring is encouraged.
+```
+proj
+└───${proj.name}
+│   └───data
+│   │   │   ...
+│   │
+│   └───result
+│   │   │   ...
+│   │
+│   └───code   ## It may have nested structure inside, instead of a flat one.
+│   │   │
+│   │   └───${application1}
+│   │   │   │ ...
+│   │   │
+│   │   └───${application2}
+│   │   │   │ ...
+│   │   │
+│   │   └───...
+```
+Any application has the following internal structure:
+```
+│
+│   runall.R
+│   libraries.R
+│   settings.R
+│   application.yaml
+│
+└───script  ## It may have nested structure inside, instead of a flat one.
+│   │   ${task1}.R
+│   │   ${task2}.R
+│   │   ...
+│
+└───experiments
+│   │   ${date1}_${name1}.yaml
+│   │   ${date2}_${name2}.yaml
+│   │   ...
+│
+```
+
+The 'runall.R' script is your application interactive entry point.
+Whoever wants to run your app and reproduce the results would start from sourcing this script.
+In 'libraries.R' we would call `library()` on any package that we would need in our app.
+In 'application.yaml' and 'settings.R', we do application-specific configurations.
+We will describe it in more details later.
+The 'script' folder contains split tasks for your pipeline. It only contains scripts, not just R scripts though.
+You may have bash scripts for example if needed.
+The 'experiments' folder contains yaml files which lead to the desired results for each experiment.
+
+# Some Oncinfo conventions
+These conventions are highly recommended in the Oncinfo lab.
+Outside the lab, feel free to use them or use your own conventions.
+
+## File and path variables
+We use these conventions for the naming of variables related to file and paths.
+These are suffixes for the variables names corresponding to files or paths.
+Anything about files might be with or without extension.
+
+- "Path": Absolute path to a directory. Example: `projPath <- "~/proj/alzheimer"`
+- "Folder": Usually just a name, without slashes. But works if it contains slashes.
+Examples: `experimentFolder <- "2024-01-01_salmon_my_data"` or `experimentFolder <- "salmon/2024-01-01_my_data"`
+- "MidPath": Anything that is not absolute (Not starting with slash or Tilda).
+Examples: `resultMidPath <- "limma"` or `resultMidPath <- "genesis/association"`
+- "File": Absolute path to a file. Example: `makeFile <- "~/proj/alzheimer/code/utilities/makeOncinfoUt.R"`
+- "RelativeFile": Relative path to a file. Example: `makeRelativeFile <- "code/utilities/makeOncinfoUt.R"`
+- "FileName": Just a name of a file. Example: `makeFileName <- "makeOncinfoUt.R"`
+
+
+# How to use it in action
+
+We illustrate the application of OncinfoUt package
+by developing an example pipeline to do differentially expressed (DE) analysis.
+
+The examples that we are showing here are available in the OncinfoUt package files.
+To know where you have installed the package OncinfoUt,
+you may use the function `find.package("OncinfoUt")` in your R session.
+So, the files used for the basic example can be found in the following folder.
+We recommend to have these files open when reading the rest of this vignette.
+```{r show_files, echo=TRUE, eval=TRUE}
+dir(file.path(find.package("OncinfoUt"), "extdata/examples/proj/OncinfoUtExamples_DE/code/1_basic"))
+```
+
+
+For convenience, we also use this helper function in the following examples:
+```r
+getExampleResource <- function(...) {
+    system.file("extdata/examples/proj/OncinfoUtExamples_DE/code", ..., package="OncinfoUt")
+}
+```
+
+## Basic usage
+
+Let's investigate our main script, *runall.R*:
+```{r code = readLines(getExampleResource("1_basic/runall.R")), eval=FALSE}
+```
+The first part is sourcing the 'libraries.R' file. Look at the content of this file:
+```{r code = readLines(getExampleResource("1_basic/libraries.R")), eval=FALSE}
+```
+As you can see, we first `library()` the OncinfoUt package.
+Then we use its function `caLibraries()` to call all required libraries.
+This function will install the missing libraries for you,
+among other things that can handle automatically.
+
+The `setExperiment()` function interactively chooses an experiment from your 'experiments' folder.
+Then we source 'settings.R'. At the end of this script, we must have a `config` list in the environment.
+Let's see the content of this file:
+```{r code = readLines(getExampleResource("1_basic/settings.R")), eval=FALSE}
+```
+We first call the function `loadExperimentConfig()`, which is in some sense the most important function in the package.
+It will load the yaml files and return a list.
+Then you see that we add some other stuff to the returning list.
+These are the parts that cannot be easily included in the yaml files.
+We will get back to this issue later.
+
+The function `chooseFrom()` enables you to interactively choose a subset of experiment tasks.
+This step is completely optional. It would be helpful when you want to run just some parts of the whole pipeline.
+
+Now let's take a look at the basic form of your *application.yaml* file:
+```yaml
+`r xfun::file_string(getExampleResource("1_basic/application.yaml"))`
+```
+
+As you see, we add a `purpose` for the whole application and each task.
+This field is mandatory. You will get an error if you do not provide the purposes.
+The reason for this behavior is to encourage documentation.
+
+Now let's see our first experiment yaml file
+with the name *2024-08-01_analyze_main_dataset*:
+```yaml
+`r xfun::file_string(getExampleResource("1_basic/experiments/2024-08-01_analyze_main_dataset.yaml"))`
+```
+
+We again write down the purpose of this experiment at the beginning.
+Then you can see the list of tasks that must be run for this experiment.
+Then in the `params` section, we set the parameters for each one of the tasks.
+
+You can try this example now. Open a fresh R session, and run:
+```r
+setwd(system.file("extdata/examples/proj/OncinfoUtExamples_DE/code/1_basic", package="OncinfoUt"))
+source("runall.R")
+```
+
+When you run this example, you will notice that there are some files created for you for each task.
+One of them is a yaml file starting with "params_" and the name of the task, then a timestamp.
+This is the result of the function `writeParams()` and
+is exactly the parameters of the task, saved as a yaml file.
+Another one is a RData file which is the result of the function `saveInfo()` in this package.
+It writes some info about the R session and system.
+We use these to files for future reference
+and more confidence on the reproducibility of the results in the future.
+
+### How does the experiment config look like?
+
+Let's take a look at the resulting config object, which is a *list* resulting from the function `loadExperimentConfig()`:
+```{r}
+config <- loadExperimentConfig(experiment="2024-08-01_analyze_main_dataset",
+                               experimentsDir=getExampleResource("1_basic/experiments"))
+cat(yaml::as.yaml(config))
+```
+As you can see, this list has everything in your application and experiment yaml files.
+But there are some more fields in it which we automatically fill for you to use it in your scripts.
+One field is `experiment` which is the name of your experiment.
+Another one is `experimentPath` which is the main result path for this experiment.
+You can use this one in case you want to access other experiment results in yours.
+Note how we used `resultMidfix` field in these two paths.
+Also note that "~" is expanded here to the actual user folder.
+Another one is `dataset`. We changed it a little bit.
+In your experiment yaml file, you just mention the name of the dataset to be used.
+In the application yaml file, however, you list all `datasets` that you may use in all your experiments.
+Each dataset can have its own configuration that you may use throughout your application,
+but the field `midPath` is mandatory, though it can be an empty string.
+
+### How does the task config look like?
+
+The task parameters looks much simpler:
+```{r}
+config <- loadExperimentConfig(experiment="2024-08-01_analyze_main_dataset",
+                               experimentsDir=getExampleResource("1_basic/experiments"))
+taskParams <- getTaskParams(config, "reportDE")
+cat(yaml::as.yaml(taskParams))
+```
+Here, you see just the parameters of the specified task.
+But still you have access to the important parts of the experiment config outside the `params` field.
+A field though is new: `taskPath`. This is the path that this specific task would write its results in.
+This path may be shared among different tasks in this experiment if needed.
+For this field, we use the value of `taskFolder` which is the name of the task by default,
+unless you specify it in one of your config files, most likely the application config file.
+Another important new field is `datasetPath`. You should put everything regarding your dataset in it.
+You may download some dataset and put it there, or better, similar to here,
+have some script and task to download or prepare your dataset for the analysis.
+
+## Experiments based on each other
+Now assume that tomorrow, you want to do another experiment, which is basically the same as the previous one,
+but just with different lfc cutoff. You can design this experiment like this:
+```yaml
+`r xfun::file_string(getExampleResource("1_basic/experiments/2024-08-02_high_lfc_cutoff.yaml"))`
+```
+
+When you are using `basedOn` in your experiment yaml, it will first load that experiment yaml file.
+Then will *merge* those yaml files, but getting higher priority to the values that you set in the main one.
+So you can override the previous values with new ones.
+You can do it on whatever you want. For example, if you want your new experiment to run an additional task,
+you can set `tasks` in your new yaml file, and it will replace the previous value in the base experiment.
+
+You can do this recursively and have a chain: EXP2 can be based on EXP1 and EXP3 can be based on EXP2 and so on.
+Again we will merge the yaml files for you with higher priority of newer experiments.
+
+Note that although we put the task `prepare_aml_mds` here and in the following experiments,
+you do not really need to run it again and again, as it will just overwrite the previously prepared file.
+We include it in all experiments for them to be self-contained.
+At the same time, we use the function `chooseFrom()` in our `runall.R` script for such circumstances.
+
+## Common parameters
+Now let's take a look at the experiment config for `2024-08-02_analyze_main_dataset`:
+```yaml
+`r xfun::file_string(getExampleResource("1_basic/experiments/2024-08-02_analyze_main_dataset.yaml"))`
+```
+You can see a `common` section in the parameters. We did this because both `reportDE` and `plotDE` tasks
+need the same thresholds for p-value and lfc. We pass anything in this section to all tasks.
+Therefore, you will see these parameters even in the `analyzeDE` tasks, although you would not use them.
+We simply merge the parameters in the `common` section with the parameters of every task.
+If you set the value of the same parameter in both sections of `common` and the task,
+the task one would have higher priority and would override the common value.
+
+## Run a task on a grid of parameters
+We now move to the next step.
+To have full working examples, we construct new files.
+But you do not need to actually do that in your pipelines.
+You may just edit your existing files to extend your pipeline when you want to add new features.
+
+In the previous example, we did an existing experiment on a new value for the parameter `lfCutoff`.
+But now assume that we wanted to do it from the start.
+We have a handy mechanism to do that, which requires a little adjustment to your scripts and config files.
+This is the new experiment config file:
+```yaml
+`r xfun::file_string(getExampleResource("2_split/experiments/2024-08-03_analyze_main_dataset.yaml"))`
+```
+
+The new `runall.R` looks like this:
+```{r code = readLines(getExampleResource("2_split/runall.R")), eval=FALSE}
+```
+We first use the function `taskSplitOver()` which returns a list.
+Then we loop over this list. Every item of this list is a config.
+Now we merge this config to our original parameters to have our final task parameters.
+Then pass it to the task script.
+
+But you need to have something in mind: your task script must be aware of this splitting.
+If you compare the new `reportDE.R` script with the previous one, you will see
+```r
+write.csv(top1, file=file.path(outputPath, paste0("topDE_fc=", lfCutoff,".csv")))
+```
+instead of simply:
+```r
+write.csv(top1, file=file.path(outputPath, paste0("topDE.csv")))
+```
+If we had kept the original script, the second run would have overwritten the result of the first run.
+
+You can try this example now. Open a fresh R session, and run:
+```r
+setwd(system.file("extdata/examples/proj/OncinfoUtExamples_DE/code/2_split", package="OncinfoUt"))
+source("runall.R")
+```
+
+You can generalize this to a config like this:
+```yaml
+splitOver:
+  - paramName: lfCutoff
+    paramVals: [ 0.2 , 0.3 ]
+  - paramName: pvalueCutoff
+    paramVals: [ 0.05, 0.01 ]
+```
+In this case, you would have 4 runs of the script,
+and again you need to change your `reportDE.R` script to respect the value of `pvalueCutoff` in the output file name.
+
+## Using glue to generalize your scripts
+In this example, we want to use the package [`glue`]("https://cran.r-project.org/web/packages/glue/index.html")
+to replace some parts of the strings with variables and their values or even complicated R codes.
+
+Let's go a little further in the above example and create more customizable scripts and configs.
+We can skip the changes in `reportDE.R` if we generalize it in the first place.
+Look at the original script in the example '1_basic':
+```{r code = readLines(getExampleResource("1_basic/script/reportDE.R")), eval=FALSE}
+```
+We change it like this in '3_glue':
+```{r code = readLines(getExampleResource("3_glue/script/reportDE.R")), eval=FALSE}
+```
+It looks completely flexible now in the input and output, right?
+Although the logic of the analysis is completely the same.
+
+We did the same thing for the script `analyzeDE.R`.
+Now to use these new flexible scripts, we can use the function `glueStrings()` in the OncinfoUt package.
+This function takes some strings and glue them using an environment from a list of parameters.
+Let's take a look at the new experiment config file:
+```yaml
+`r xfun::file_string(getExampleResource("3_glue/experiments/2024-08-04_analyze_main_dataset.yaml"))`
+```
+and our new `runall.R` script:
+```{r code = readLines(getExampleResource("3_glue/runall.R")), eval=FALSE}
+```
+What has happened here? In fact, we moved the *logics* in the naming of input and output files
+outside our script to our config files to make the scripts more flexible and reusable.
+Note how the output of `analyzeDE` task is connected to the input of the task `reportDE`.
+
+Note that in most cases, it is even better to put this kind of `stringsToGlue` field
+even in your application yaml file, as this logic is usually shared among your experiments.
+Of course, you can override the application `stringsToGlue` with your experiment's as usual, if needed.
+
+You can try this example now. Open a fresh R session, and run:
+```r
+setwd(system.file("extdata/examples/proj/OncinfoUtExamples_DE/code/3_glue", package="OncinfoUt"))
+source("runall.R")
+```
+
+## Using a SLURM cluster
+Now assume that you have a task that cannot be run on your laptop and requires lots of resources.
+So we would need to submit a job in a SLURM cluster, TACC for example.
+In such cases, we have a helper function `writeJobScripts()` to help you create a job file
+using your config files to be submitted on the cluster.
+Let's do our previous DE analysis, but this time in the SLURM cluster.
+We do this here just for the analyzeDE task, as it must be the most resource consuming one.
+
+The task script which is called from `runall.R` is now literally one line of code:
+```{r code = readLines(getExampleResource("4_glue/script/analyzeDE.R")), eval=FALSE}
+```
+
+When you source the `runall.R` script, it will just call `writeJobScripts()` function.
+This function will write to script files for you. We discuss them in more details later.
+
+The new application config is this:
+```yaml
+`r xfun::file_string(getExampleResource("4_slurm/application.yaml"))`
+```
+and the new experiment config is this:
+```yaml
+`r xfun::file_string(getExampleResource("4_slurm/experiments/2024-08-05_analyze_main_dataset.yaml"))`
+```
+What we add in both is a section `slurm`.
+As usual, we put everything that is shared among experiments in the application config,
+e.g. the name of the job files and the shell script that must be run for this task.
+The experiment config consists of things like the execution time requested from the cluster,
+the queue you want to submit the job in, your email address, etc.
+For the full set of options, please go to the documentations.
+
+Now run the example in your local machine first:
+```r
+setwd(system.file("extdata/examples/proj/OncinfoUtExamples_DE/code/4_slurm", package="OncinfoUt"))
+source("runall.R")
+```
+As we pointed out, you must see two files written in your task result folder inside a folder named _job_.
+The name of both files are "deAn" (what we put in our config).
+One of the written files has the extension `.slurm` and must be submitted in the cluster with `sbatch` command.
+This file contains some information for the `sbatch` command and as you may see,
+we can configure things like the email address or queue in our configuration files.
+At the end, it calls the other written file with the extension `.sh`.
+In this file, you can see the code that we put in our application yaml file,
+but with the things between *ticks* expanded as R expressions.
+For example, `` `experiment` `` has expanded to the actual value of experiment.
+What happens behind the curtains is that we use the `glue` package again,
+but this time using *ticks* for the opening and ending of expressions.
+
+To actually run the task in the cluster,
+you need to source the `runall.R` script in the login node of the cluster first.
+Also, usually the home folder is not a good option to put the data and results.
+Therefore, you need to change your `proj.basePath` to something like a work folder.
+Then you will have your `job` folder in the cluster and can run `sbatch` on the `.slurm` file.
+
+If you inspect the actual script that would be run at the end, i.e. `helper/analyzeDE.R`,
+you will find out that we have changed it a little bit.
+The reason is that this script would not be sourced from our `runall.R` script anymore.
+So we cannot directly use `taskParams` in it.
+You can use two designs here. One design that we used here is that
+you can pass the experiment name and your experiments folder to it.
+Now the script knows these two required things to start with the `loadExperimentConfig()` function.
+Then it can create the `taskParams` object itself and use it.
+We must mention that here, it is a good practice to keep your original script intact,
+and write a wrapper around it to do this config loading. We wanted to keep our example simple.
+The main advantage of this design is that it is completely flexible and simple.
+Another design would be to write your script in such a way that accepts its parameters fully from the command line.
+Then in your `slurm.shell` section, you may use your existing task parameters
+and pass them one by one as required to your script.
+The advantage of this design is that you will have a very flexible script which can be used anywhere.
+In fact if you want to use existing tools and scrips that accepts their parameter through the command line,
+you have to use this design. For example, something like this,
+assuming you have `quality`, `inputFile`, and `outputFile` in your task parameters:
+```yaml
+slurm:
+  shell: |
+    samtools view -b "`inputFile`" -q `quality`> "`outputFile`"
+```
+The function `writeJobScripts()` has access to all of your task parameters
+and can glue those parameters for you in the resulting scripts.
+Just be aware of the characters that must be escaped in shell.
+For example, we have put `` `inputFile` `` inside quotations
+which will handle the cases where the input file name consists of spaces for example.
+
+## Some notes
+
+There are some advanced configurations that can be done
+with splitting and gluing and depending on other experiments.
+For example, you can split not only on simple parameters like numbers,
+but also on some complex configurations.
+We have used such patterns in some of our applications.
+
+The function `glueStrings()` is limited to simple string parameters.
+It is still completely sufficient for many applications.
+But if for any reason, you need some complex configurations
+that can not be handled by the available features in this package,
+feel free to add some lines of codes in your `settings.R` script or your task scripts.
+We do not recommend it, as it will couple your scripts with some configuration logics,
+but sometimes it is not easily avoidable anyway.

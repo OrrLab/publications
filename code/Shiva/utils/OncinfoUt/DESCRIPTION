@@ -1,0 +1,24 @@
+Package: OncinfoUt
+Type: Package
+Encoding: UTF-8
+Title: Deal with experiments, configs, etc
+Version: 1.1.0
+Date: 2022-08-19
+Authors@R: c(
+    person("Mohsen S.", "Tabar", role="aut"))
+Author: Mohsen S. Tabar
+Maintainer: Mohsen S. Tabar <tabar@uthscsa.edu>
+Depends: R (>= 4.3.0)
+Description: This package provides the Oncinfo lab members with some useful tools to keep their pipelines
+    organized and run their experiments with clear parameters. For example, it facilitates formalizing
+    writing and reading config files so that with minimal overhead, different experiments can be run
+    independently without interfering with each other.
+biocViews: Software
+VignetteBuilder: knitr
+Imports: configr (>= 0.3.5), glue (>= 1.6.2), logger (>= 0.2.2),
+        stringr (>= 1.5.0), yaml (>= 2.3.7), cli (>= 3.6.1)
+Suggests: devtools, testthat
+License: GPL (>=3)
+Roxygen: list(markdown=TRUE)
+RoxygenNote: 7.3.3
+NeedsCompilation: no

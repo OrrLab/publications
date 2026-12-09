@@ -1,0 +1,22 @@
+path: $ZARE_STOCKYARD/proj/alzheimer/data/refs
+human:
+  fasta:
+    hg38_RNA_latest: "GRCh38/RNA_latest/GRCh38_latest_rna.fna"
+    hg38_CDNA_110: "GRCh38/CDNA_110/Homo_sapiens.GRCh38.cdna.all.fa"
+    hg38_NAAS: "GRCh38/NAAS/GCA_000001405.15_GRCh38_no_alt_analysis_set.fna"
+    hg19_DNA: "GRCh37/DNA/hg19.fa"
+  salmon:
+    hg38_RNA_latest: "GRCh38/RNA_latest/salmon/"
+    hg38_CDNA_110: "GRCh38/CDNA_110/salmon/"
+  hisat2:
+    hg38_NAAS: "GRCh38/hisat2/NAAS/GCA_000001405.15_GRCh38_no_alt_analysis_set"
+    hg38_genome_snp: "GRCh38/hisat2/grch38_snp/genome_snp"
+    hg19_genome_snp: "GRCh37/hisat2/grch37_snp/genome_snp"
+    hg19_transcriptome_snp: "GRCh37/hisat2/grch37_snp_tran/genome_snp_tran"
+  imputeGSA:
+    bpm:
+      24v3_hg38: "GRCh38/gtc2vcf/GSA-24v3-0_A2.bpm"
+    egt:
+      24v3: "IlluminaCluster/GSA-24v3-0_A1_ClusterFile.egt"
+  annovar:
+    hg38: "GRCh38/annovar"
