@@ -1,0 +1,69 @@
+purpose: "Analyze multiomics data for plaque project, 2026-03-12."
+log:
+  threshold: INFO
+proj:
+  name: alzheimer
+  basePath: "~"
+  legacyPath: FALSE
+resultMidfix: "plaque"
+
+datasets:
+  plaqueMultiOmics:
+    midPath: "multiomics/Plaque-Multiomic-Data"
+    ## Input files (params common rawFile), used by settings.R: a missing file
+    ## is downloaded from url (the GEO supplementary-file link; null until the
+    ## GEO series is public), and the file must match md5.
+    rawFiles:
+      Initial_Dataset_Updated_7-9-26.xlsx:
+        url: null
+        md5: "b2b19af5b7e0e2a642780e08c4da6b1f"
+
+params:
+  common:
+    seed: 135
+  preProteomics:
+    purpose: "Clean the proteomics data and saving their expression matrix and meta data separately"
+    logOffset: 1
+
+  prepWTA:
+    purpose: "Clean the WTA data and saving their expression"
+
+  normalizationWta:
+    purpose: "Normalize the WTA GeoMx dataset."
+
+  deProteom:
+    purpose: "Performs DE analyses on multiomics data."
+    pvThreshold: 0.05
+
+  deWta:
+    purpose: "Performs DE analyses on wTA data."
+    pvThreshold: 0.05
+
+  astVis:
+    purpose: "Visualization for mouse astrocyte genes"
+
+  pathwayDe:
+    purpose: "Performing pathway analysis based on Hannah's DE files."
+    pvThreshold: 0.05        # raw p-value cutoff (NOT adjusted)
+    saveFolder: "plaqueMultiOmics"
+
+  prepRaw:
+    purpose: "Preparing raw dataset for applying different normalization methods on it"
+
+  normalizationDiag:
+    purpose: "Apply different normalization startegies"
+
+  proteinPass1:
+    purpose: "2026-12-08, Shiva: protein QC and normalization on all AOIs of each cohort (IgG choice, AOI QC, LOQ filter, Area/HK/NegNorm). Input for bioInfQc and stabilityAudit."
+
+  bioInfQc:
+    purpose: "2026-12-08, Shiva: biology-informed AOI QC. Per case, test whether the pathology target (e.g. Amyloid-Beta 1-42) is higher in disease AOIs than in that case's control AOIs on Area-normalized pass-1 data; list the AOIs of failed cases for proteinPass2 to drop."
+
+  stabilityAudit:
+    purpose: "2026-12-08, Shiva: test whether HK proteins and IgGs are stable across biological groups and whether IgGs track nonspecific signal, on AOIs kept by bioInfQc; recommend a normalization and record the one used downstream."
+
+  proteinPass2:
+    purpose: "2026-12-08, Shiva: rerun protein QC and normalization on the AOIs kept by bioInfQc. Input for all downstream protein analyses."
+
+  deProteome:
+    purpose: "2026-12-08, Shiva: protein DE with scripts/de_proteome.R, run once per cohort on proteinPass2 data (experiment 2026-12-08_reproduce_Sun). Older experiments use deProteom."

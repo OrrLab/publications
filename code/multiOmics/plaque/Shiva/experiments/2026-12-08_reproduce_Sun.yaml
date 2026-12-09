@@ -1,0 +1,241 @@
+purpose: "Reproduce all R-generated results of Sun, Hudson et al."
+tasks: ["prepRaw", "proteinPass1", "bioInfQc", "stabilityAudit", "proteinPass2",
+        "deProteome", "pathwayDe", "prepWTA", "normalizationWta", "deWta"]
+dataset: plaqueMultiOmics
+
+params:
+  common:
+    seed: 135
+    rawFile: "Initial_Dataset_Updated_7-9-26.xlsx"
+    ## Each cohort gets its own output folder so plaque and tangle never
+    ## overwrite each other's mae.rds / normSe.rds.
+    cohorts:
+      plaque:
+        excludeCond:          ## drop the tangle scan from the plaque cohort
+          - ScanLabel: {contains: "GX"}
+          - SegmentLabel: ["Full ROI"]
+        subset: NULL
+      tangle:
+        excludeCond: NULL
+        subset:
+          ScanLabel: ["7704_AD_w_NP_Gx2"]
+    colPalette:
+      blue: "#436C85"
+      red: "#B73F42"
+      orange: "#DE9960"
+      green: "#82B29B"
+      black: "#0C142F"
+
+  prepRaw:
+    ## The paper drops the IPA copy of STING in all analyses. The old tangle run
+    ## did not, so the tangle protein count may change by one.
+    dropLowCountDuplicateProteins: TRUE
+    ## The input file already has Hannah's GeoMx-flagged ROIs removed. This one
+    ## extra AOI was removed in the paper run (311 plaque AOIs, not 312).
+    excludeRois:
+      - ScanLabel: "7716 _E28"
+        ROILabel: "006"
+        SegmentLabel: "ring2"
+
+  proteinPass1: &proteinNorm
+    ## Script: scripts/protein_qc_norm.R (shared with proteinPass2).
+    ## Settings here apply to every cohort; a cohort block overrides them.
+    ## Paper targets: plaque 311 -> 305 AOIs; tangle 192 -> 163 AOIs.
+    normMethods: ["Area", "HK", "NegNorm"]
+    loqMinFrac: 0.1
+    iggCvThresh: 0.8
+    ## The IgG min segment correlation (0.3) is fixed inside normalizeGeoMxProtein.
+    iggZThresh: 3
+    ## IgGs used for background (AOI QC IgG z-score, LOQ, NegNorm), as in the
+    ## paper's Methods. IgGs not listed are dropped from the data entirely
+    ## (neither background nor protein). With all 5, the CV/correlation screen
+    ## passes all 5, so these lists are a choice, not the screen's output.
+    plaque:
+      igGs: ["Hmr IgG", "Rt IgG2a", "Ms IgG2b"]
+      hkPr: ["TOMM20", "RPS6", "GAPDH", "Histone H3", "Calreticulin"]
+      rleMedThresh: 5.0
+      totalSigZThresh: -2
+      segmentCol:
+        col: "Group"
+        levels: ["HC_1", "HP_1", "HC_2", "HP_2", "HC_3", "HP_3"]
+      pcaColorCols: ["BrainRegion", "SlideName", "DiseaseCondition"]
+    tangle:
+      igGs: ["Hmr IgG", "Rt IgG2a", "Ms IgG2b", "Rb IgG"]
+      hkPr: ["TOMM20", "RPS6", "GAPDH"]
+      rleMedThresh: 4
+      totalSigZThresh: -1
+      segmentCol:
+        col: "AT8Status"
+        levels: ["AT8Pos", "AT8Neg"]
+      pcaColorCols: ["SlideName", "AT8Status"]
+
+  bioInfQc:
+    ## Script: scripts/biology_informed_qc.R. Only Area-normalized data is used
+    ## (Fig 4C). Output: bioInfQc/<cohort>/aoi_exclusions.csv, read by proteinPass2.
+    ## A cohort set to NULL is not tested and gets an empty exclusion list.
+    inputTask: "proteinPass1"
+    assay: "log2areaNorm"
+    plaque:
+      target: "Amyloid-Beta 1-42"
+      caseCol: "DiseaseCondition"    ## one donor per diagnosis in this study
+      groupCol: "Group"
+      test: ["HP_1", "HC_1"]         ## [expected high, reference]: plaque center vs control center
+      ## Two-sided Welch t-test per case, Bonferroni across cases. A case passes
+      ## only if p_adj < alpha AND the target is higher in the expected group.
+      pAdjust: "bonferroni"
+      alpha: 0.05
+      ## A failed case loses its whole plaque ROIs (all three segments); its
+      ## control ROIs stay. Expected result: NDC and DLB plaque ROIs removed,
+      ## so proteinPass2 starts from 248 AOIs.
+      dropIfFail: ["HP_1", "HP_2", "HP_3"]
+      ## Optional: a CSV with a 'Samples' column that replaces the automatic
+      ## exclusions (a reviewed, human decision). Path relative to the dataset folder.
+      overrideExclusions: NULL
+    tangle: NULL                     ## no biology-informed QC in the paper
+
+  stabilityAudit:
+    ## Script: scripts/stability_audit.R. Are the normalization references
+    ## stable? Runs on the pass-1 AOIs kept by bioInfQc, on all 5 IgGs and on
+    ## the cohort's HK proteins (both read from the MAE; HK and IgG rows are not
+    ## in normSe). Tests: Kruskal-Wallis across groupCol, Dunn vs reference
+    ## (Fig S3); Spearman concordance among HK and among IgGs (Figs 2B, 2D,
+    ## 3D, S2); mean z-score heatmaps (Figs 2C, 2E, 3B, 3C); IgG geomean vs
+    ## total target counts (Fig 3E).
+    ## Recommendation rule (first that holds): Area if AOI areas vary
+    ## (CV >= areaCvMin); HK if no HK protein differs across groups; NegNorm if
+    ## no used IgG differs across groups and the IgG geomean tracks total
+    ## counts (rho >= iggTotalRhoMin); otherwise Raw. chosenMethod is the
+    ## method used downstream; a mismatch with the rule is logged.
+    inputTask: "proteinPass1"
+    aoiExclusionFrom: "bioInfQc"
+    pAdjust: "BH"
+    alpha: 0.05
+    areaCvMin: 0.1
+    iggTotalRhoMin: 0.5
+    plaque:
+      assay: "areaNorm"              ## Figs 2B-E and S3 use area-scaled counts
+      groupCol: "DiseaseCondition"
+      reference: "NDC"
+      chosenMethod: "Area"           ## used downstream in the paper (Fig 7D)
+    tangle:
+      assay: "counts"                ## raw counts (Fig 3)
+      groupCol: "AT8Status"
+      reference: "AT8Neg"
+      ## The paper used raw counts because the tangle ROIs are the same size
+      ## (areas 385-600 um2, CV 2.8%).
+      chosenMethod: "Raw"
+
+  proteinPass2:
+    ## Same settings as proteinPass1 (YAML anchor), applied after dropping the
+    ## AOIs listed in <experimentPath>/bioInfQc/<cohort>/aoi_exclusions.csv.
+    ## Paper targets: plaque 248 -> 244 AOIs, 623 proteins; tangle 192 -> 163 AOIs, 259 proteins.
+    <<: *proteinNorm
+    aoiExclusionFrom: "bioInfQc"
+
+  deProteome:
+    ## Runs scripts/de_proteome.R once per cohort on proteinPass2 data (BiggSeq
+    ## performDE/performDEs: limma, ~0 + mainVar + confounds, batch as
+    ## duplicateCorrelation block). CSVs keep BiggSeq's alphabetical contrast
+    ## (e.g. HC_1vsHP_1 = control - plaque); the plots flip it to plaque vs control.
+    inputTask: "proteinPass2"
+    pvThreshold: 0.05
+    legends: NULL
+    subset: NULL
+    plaque:
+      methods: ["NegNorm", "HK", "Area"]
+      mainVar: "Group"
+      conditions:
+        RingDepth: ["Center", "Ring1", "Ring2"]
+      batch: "ScanLabel"
+      confounds: "BrainRegion"
+      pvCol: "P.Value"               ## as in the paper; reviewer 2 flagged this
+    tangle:
+      methods: ["NegNorm", "HK", "Raw"]   ## as in Figs 3F, 3G
+      mainVar: "AT8Status"
+      conditions:
+        ScanLabel: ["7704_AD_w_NP_Gx2"]
+      batch: NULL
+      confounds: NULL
+      pvCol: "adj.P.Val"             ## BH < 0.05 (Fig 3F to be redrawn at 0.05)
+
+  pathwayDe:
+    ## Runs scripts/pathway_de.R (runPathwayAnalysis: GSEA + ORA) once per
+    ## cohort on the deProteome CSVs. GSEA rank = sign(logFC) * -log10(P.Value).
+    normSeFrom: "proteinPass2"       ## HUGO symbols from this task's normSe
+    pvThreshold: 0.05                ## ORA, raw p-value
+    deFolder: "DE_from_Hannah"       ## Block 1 is switched off in the script
+    databases: ["GO_BP", "GO_CC", "GO_MF", "KEGG", "Reactome"]
+    organism: "human"
+    minGSSize: 10
+    maxGSSize: 500
+    topNEnrichplot: 10
+    gseaPvalueCutoff: 1              ## keep every term (needed to compare methods)
+    figTopN: 5                       ## used only when figTerms is NULL
+    plaque:
+      normDeDir: "deProteome/plaque/batch=ScanLabel/confounding=BrainRegion"
+      figComparisons: ["Center"]     ## Fig 2I
+      figMethods: ["Area", "NegNorm", "HK"]   ## plot order, top to bottom
+      ## Paper's Fig 2I terms. Close to, but not exactly, the 5 terms per method
+      ## with the smallest p.adjust (Area drops two tied "pyridine" terms, HK
+      ## drops an antimicrobial-peptide term): a manual choice.
+      figTerms: ["cell recognition", "establishment of localization",
+                 "glycolytic process", "nucleoside diphosphate catabolic process",
+                 "nucleosome assembly", "nucleosome organization",
+                 "positive regulation of endocytosis", "positive regulation of transport",
+                 "protein-DNA complex assembly", "protein-DNA complex organization",
+                 "purine nucleoside diphosphate catabolic process",
+                 "purine nucleotide catabolic process", "pyruvate metabolic process",
+                 "telomere organization", "vesicle-mediated transport"]
+    tangle:
+      normDeDir: "deProteome/tangle/batch=/confounding="
+      figComparisons: ["7704_AD_w_NP_Gx2"]   ## Fig 3G
+      figMethods: ["Raw", "NegNorm", "HK"]
+      figTerms: ["epigenetic regulation of gene expression", "hexose catabolic process",
+                 "monosaccharide catabolic process",
+                 "negative regulation of phosphate metabolic process",
+                 "negative regulation of phosphorus metabolic process",
+                 "negative regulation of protein modification process",
+                 "nucleosome organization", "nucleosome assembly",
+                 "positive regulation of reactive oxygen species metabolic process",
+                 "positive regulation of protein localization",
+                 "regulation of microtubule cytoskeleton organization",
+                 "regulation of microtubule-based process", "temperature homeostasis"]
+
+  prepWTA:
+    ## Runs scripts/prep_WTA.R in pipeline mode: WTA counts from the MAE, AOIs
+    ## kept by the protein pipeline (biology-informed QC included), then an
+    ## automatic AOI QC that drops AOIs with no RNA signal.
+    aoiSource: "proteinPass2"
+    cohort: "plaque"
+    minDetectRate:                   ## min fraction of genes with > 1 count
+      Center: 0.01                   ## Centers are RNA-sparse; drops only empty AOIs
+      ring1: 0.1                     ## reproduces Hannah's manual ring QC
+      ring2: 0.1
+
+  normalizationWta:
+    ## Runs scripts/normalization_WTA.R once per segment on prepWTA output:
+    ## LOQ = negative-probe geomean x geoSD^2 per AOI (Center: at least
+    ## centerLoqFloor); keep genes above LOQ in >= minRoi of the segment's AOIs;
+    ## Q3 normalization; log2(x + 1).
+    inputTask: "prepWTA"
+    segments: ["Center", "Ring"]     ## Center normalized apart from Ring1+Ring2
+    minRoi: 0.1
+    centerLoqFloor: 3
+    ## Paper: 67 Center AOIs / 1,987 genes; 79 Ring1 + 83 Ring2 AOIs / 6,024 genes.
+    ## prepWTA now gives 81 Center, 78 Ring1, 79 Ring2 AOIs (16 ALS 7716_E28
+    ## Centers were lost to a naming bug before), so gene counts will change.
+
+  deWta:
+    ## Old scripts/de_WTA.R in pipeline mode: limma (BiggSeq performDEs) per
+    ## segment, plaque (HP) vs control (HC), slide as duplicateCorrelation
+    ## block, tissue type as covariate. Run once per segment in `segments`.
+    inputTask: "normalizationWta"   # normLogExp.RData per segment
+    targetsTask: "prepWTA"          # targets.RData per segment
+    segments: ["Center", "Ring"]
+    pvThreshold: 0.05
+    mainVar: "Condition"            # HC1/HP1, HC2/HP2, HC3/HP3
+    conditions:
+      Segment: ["Center", "ring1", "ring2"]
+    batch: "slide_name"
+    confounds: "Tissue_Type"
+    legends: NULL
