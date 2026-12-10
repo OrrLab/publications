@@ -66,58 +66,11 @@ One script, `reproduce_pipeline.R`, runs these tasks in order. Each task
 writes to its own folder in the results folder, and every parameter is in the
 experiment file `experiments/`r exCon$experiment`.yaml`.
 
-```{=html}
-<svg viewBox="0 0 1040 250" width="100%" xmlns="http://www.w3.org/2000/svg"
-     font-family="Helvetica, Arial, sans-serif" font-size="12">
-  <defs>
-    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7"
-            markerHeight="7" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#555"/>
-    </marker>
-  </defs>
-  <g stroke="#555" stroke-width="1.5" fill="none" marker-end="url(#arr)">
-    <line x1="130" y1="128" x2="158" y2="128"/>
-    <line x1="280" y1="118" x2="308" y2="52"/>
-    <line x1="280" y1="138" x2="608" y2="210"/>
-    <line x1="430" y1="43" x2="458" y2="43"/>
-    <line x1="580" y1="43" x2="608" y2="43"/>
-    <line x1="730" y1="43" x2="758" y2="43"/>
-    <line x1="880" y1="43" x2="908" y2="43"/>
-    <line x1="520" y1="66" x2="520" y2="103"/>
-    <line x1="670" y1="66" x2="670" y2="188"/>
-    <line x1="730" y1="213" x2="758" y2="213"/>
-    <line x1="880" y1="213" x2="908" y2="213"/>
-  </g>
-  <g stroke-width="1.2">
-    <rect x="10"  y="105" width="120" height="46" rx="6" fill="#eeeeee" stroke="#888"/>
-    <rect x="160" y="105" width="120" height="46" rx="6" fill="#eeeeee" stroke="#888"/>
-    <rect x="310" y="20"  width="120" height="46" rx="6" fill="#dbe5ec" stroke="#436C85"/>
-    <rect x="460" y="20"  width="120" height="46" rx="6" fill="#dbe5ec" stroke="#436C85"/>
-    <rect x="610" y="20"  width="120" height="46" rx="6" fill="#dbe5ec" stroke="#436C85"/>
-    <rect x="760" y="20"  width="120" height="46" rx="6" fill="#dbe5ec" stroke="#436C85"/>
-    <rect x="910" y="20"  width="120" height="46" rx="6" fill="#dbe5ec" stroke="#436C85"/>
-    <rect x="460" y="105" width="120" height="46" rx="6" fill="#dbe5ec" stroke="#436C85"/>
-    <rect x="610" y="190" width="120" height="46" rx="6" fill="#f7e6d8" stroke="#DE9960"/>
-    <rect x="760" y="190" width="120" height="46" rx="6" fill="#f7e6d8" stroke="#DE9960"/>
-    <rect x="910" y="190" width="120" height="46" rx="6" fill="#f7e6d8" stroke="#DE9960"/>
-  </g>
-  <g text-anchor="middle">
-    <text x="70"  y="125" font-weight="bold">Input</text><text x="70"  y="141">Excel file</text>
-    <text x="220" y="125" font-weight="bold">prepRaw</text><text x="220" y="141">build the MAE</text>
-    <text x="370" y="40"  font-weight="bold">proteinPass1</text><text x="370" y="56">QC + normalize</text>
-    <text x="520" y="40"  font-weight="bold">bioInfQc</text><text x="520" y="56">biology-based QC</text>
-    <text x="670" y="40"  font-weight="bold">proteinPass2</text><text x="670" y="56">QC + normalize again</text>
-    <text x="820" y="40"  font-weight="bold">deProteome</text><text x="820" y="56">protein DE</text>
-    <text x="970" y="40"  font-weight="bold">pathwayDe</text><text x="970" y="56">GSEA and ORA</text>
-    <text x="520" y="125" font-weight="bold">stabilityAudit</text><text x="520" y="141">check references</text>
-    <text x="670" y="210" font-weight="bold">prepWTA</text><text x="670" y="226">RNA AOI QC</text>
-    <text x="820" y="210" font-weight="bold">normalizationWta</text><text x="820" y="226">LOQ filter + Q3</text>
-    <text x="970" y="210" font-weight="bold">deWta</text><text x="970" y="226">RNA DE</text>
-  </g>
-  <g font-size="11" fill="#436C85"><text x="310" y="12">Protein</text></g>
-  <g font-size="11" fill="#c27a3f"><text x="740" y="183">RNA (whole transcriptome)</text></g>
-  <g font-size="10" fill="#555"><text x="676" y="130">AOIs kept</text></g>
-</svg>
+```{r pipelineFigure, results="asis"}
+## The pipeline figure (drawn by hand), reports/plaque_multiomics_pipeline_icons.svg.
+pipeFig <- file.path("reports", "plaque_multiomics_pipeline_icons.svg")
+if (file.exists(pipeFig))
+    cat("![The tasks of the pipeline, in order.](", normalizePath(pipeFig), "){width=100%}\n\n", sep="")
 ```
 
 | Task | What it does |
@@ -240,11 +193,9 @@ mae
 ```
 
 ```{r maeSchematic, results="asis"}
-## The MAE schematic (drawn by hand). Put it in reports/figures/ as
-## mae_schematic.svg or mae_schematic.png; the report shows the first it finds.
-schem <- file.path("reports", "figures", c("mae_schematic.svg", "mae_schematic.png"))
-schem <- schem[file.exists(schem)][1]
-if (!is.na(schem))
+## The MAE schematic (drawn by hand), reports/MAE_structure.svg.
+schem <- file.path("reports", "MAE_structure.svg")
+if (file.exists(schem))
     cat("![How the MAE is organized.](", normalizePath(schem), "){width=100%}\n\n", sep="")
 ```
 

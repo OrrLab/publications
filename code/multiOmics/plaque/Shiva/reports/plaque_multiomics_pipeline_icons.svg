@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="520" viewBox="0 0 1440 520" role="img" aria-labelledby="title desc">
+<title id="title">Plaque multiomics analysis pipeline</title><desc id="desc">Excel input and MAE construction feed protein and RNA workflows. Protein pass 1, biology-based QC, pass 2, protein differential expression and pathway analysis. Biology-based QC also feeds a stability audit. Retained protein AOIs feed RNA AOI QC, followed by LOQ filtering and Q3 normalization and RNA differential expression.</desc>
+<defs>
+<marker id="neutral" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9 Z" fill="#58616c"/></marker>
+<marker id="blue" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9 Z" fill="#507da3"/></marker>
+<marker id="orange" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9 Z" fill="#b77647"/></marker>
+</defs><g font-family="Arial, Helvetica, sans-serif">
+<rect x="408" y="20" width="1001" height="303" rx="19" fill="#e8f3fc" stroke="none" stroke-width="1"/>
+<rect x="408" y="364" width="1001" height="140" rx="19" fill="#fdf0e4" stroke="none" stroke-width="1"/>
+<rect x="428" y="8" width="224" height="36" rx="18" fill="#a8d4f2" stroke="none" stroke-width="1"/>
+<text x="540" y="31" text-anchor="middle" font-size="17" font-weight="700" fill="#22496e">Protein workflow</text>
+<rect x="428" y="352" width="255" height="36" rx="18" fill="#ffd09f" stroke="none" stroke-width="1"/>
+<text x="555.5" y="375" text-anchor="middle" font-size="16" font-weight="700" fill="#824819">RNA · Whole transcriptome</text>
+<path d="M166 251 H196" fill="none" stroke="#58616c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#neutral)"/>
+<path d="M368 251 H389 V125 H428" fill="none" stroke="#507da3" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)"/>
+<path d="M368 251 H389 V444 H818" fill="none" stroke="#b77647" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#orange)"/>
+<path d="M600 125 H623" fill="none" stroke="#507da3" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)"/>
+<path d="M795 125 H818" fill="none" stroke="#507da3" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)"/>
+<path d="M990 125 H1013" fill="none" stroke="#507da3" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)"/>
+<path d="M1185 125 H1208" fill="none" stroke="#507da3" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)"/>
+<path d="M709 184 V218" fill="none" stroke="#507da3" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)"/>
+<path d="M904 184 V393" fill="none" stroke="#507da3" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)"/>
+<path d="M990 444 H1013" fill="none" stroke="#b77647" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#orange)"/>
+<path d="M1185 444 H1208" fill="none" stroke="#b77647" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#orange)"/>
+<rect x="917" y="329" width="101" height="24" rx="5" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="925" y="346" text-anchor="start" font-size="13" font-weight="600" fill="#456e8f">AOIs kept</text>
+<rect x="28" y="193" width="138" height="116" rx="13" fill="#f8fafc" stroke="#b9c0c8" stroke-width="1.6"/>
+<g transform="translate(82.0 204.0) scale(0.9375)" color="#66727e" stroke="#66727e" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3H21L27 9V29H7Z M21 3V9H27"/><path d="M11 14H23M11 19H23M11 24H23M15 14V24M19 14V24" stroke-width="1.5"/></g>
+<text x="97.0" y="252" text-anchor="middle" font-size="16" font-weight="700" fill="#263545">Input</text>
+<text x="97.0" y="275" text-anchor="middle" font-size="13" font-weight="400" fill="#364352">Excel file</text>
+<rect x="196" y="193" width="172" height="116" rx="13" fill="#f8fafc" stroke="#b9c0c8" stroke-width="1.6"/>
+<g transform="translate(267.0 204.0) scale(0.9375)" color="#66727e" stroke="#66727e" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="16" cy="6" rx="11" ry="4"/><path d="M5 6V25C5 30 27 30 27 25V6M5 15C5 20 27 20 27 15M5 22C5 27 27 27 27 22"/></g>
+<text x="282.0" y="252" text-anchor="middle" font-size="16" font-weight="700" fill="#263545">prepRaw</text>
+<text x="282.0" y="275" text-anchor="middle" font-size="13" font-weight="400" fill="#364352">Build the MAE</text>
+<rect x="428" y="66" width="172" height="118" rx="13" fill="#f8fcff" stroke="#8dbce4" stroke-width="1.6"/>
+<g transform="translate(499.0 77.0) scale(0.9375)" color="#397aad" stroke="#397aad" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2H19L20 6L23 7L27 5L30 10L27 13L28 16L31 18L29 24L25 24L23 27L23 30H17L15 27L12 26L8 28L4 23L6 19L5 16L1 14L3 8L7 8L10 5Z"/><circle cx="16" cy="16" r="5"/></g>
+<text x="514.0" y="125" text-anchor="middle" font-size="16" font-weight="700" fill="#173a5c">proteinPass1</text>
+<text x="514.0" y="148" text-anchor="middle" font-size="13" font-weight="400" fill="#364352">QC + normalize</text>
+<rect x="623" y="66" width="172" height="118" rx="13" fill="#f8fcff" stroke="#8dbce4" stroke-width="1.6"/>
+<g transform="translate(694.0 77.0) scale(0.9375)" color="#397aad" stroke="#397aad" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 16L6 6M16 16L26 6M16 16L6 26M16 16L26 26"/><circle cx="16" cy="16" r="4" fill="currentColor"/><circle cx="6" cy="6" r="3" fill="currentColor"/><circle cx="26" cy="6" r="3" fill="currentColor"/><circle cx="6" cy="26" r="3" fill="currentColor"/><circle cx="26" cy="26" r="3" fill="currentColor"/></g>
+<text x="709.0" y="125" text-anchor="middle" font-size="16" font-weight="700" fill="#173a5c">bioInfQc</text>
+<text x="709.0" y="148" text-anchor="middle" font-size="13" font-weight="400" fill="#364352">Biology-based QC</text>
+<rect x="818" y="66" width="172" height="118" rx="13" fill="#f8fcff" stroke="#8dbce4" stroke-width="1.6"/>
+<g transform="translate(889.0 77.0) scale(0.9375)" color="#397aad" stroke="#397aad" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2H19L20 6L23 7L27 5L30 10L27 13L28 16L31 18L29 24L25 24L23 27L23 30H17L15 27L12 26L8 28L4 23L6 19L5 16L1 14L3 8L7 8L10 5Z"/><circle cx="16" cy="16" r="5"/></g>
+<text x="904.0" y="125" text-anchor="middle" font-size="16" font-weight="700" fill="#173a5c">proteinPass2</text>
+<text x="904.0" y="148" text-anchor="middle" font-size="13" font-weight="400" fill="#364352">QC + normalize again</text>
+<rect x="1013" y="66" width="172" height="118" rx="13" fill="#f8fcff" stroke="#8dbce4" stroke-width="1.6"/>
+<g transform="translate(1084.0 77.0) scale(0.9375)" color="#397aad" stroke="#397aad" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 28H29"/><rect x="6" y="17" width="5" height="11" rx=".6" fill="currentColor" fill-opacity=".20"/><rect x="14" y="10" width="5" height="18" rx=".6" fill="currentColor" fill-opacity=".35"/><rect x="22" y="3" width="5" height="25" rx=".6" fill="currentColor" fill-opacity=".55"/></g>
+<text x="1099.0" y="125" text-anchor="middle" font-size="16" font-weight="700" fill="#173a5c">deProteome</text>
+<text x="1099.0" y="148" text-anchor="middle" font-size="13" font-weight="400" fill="#364352">Protein DE</text>
+<rect x="1208" y="66" width="172" height="118" rx="13" fill="#f8fcff" stroke="#8dbce4" stroke-width="1.6"/>
+<g transform="translate(1279.0 77.0) scale(0.9375)" color="#397aad" stroke="#397aad" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10L16 3L29 10L16 17Z M3 16L16 23L29 16 M3 22L16 29L29 22"/></g>
+<text x="1294.0" y="125" text-anchor="middle" font-size="16" font-weight="700" fill="#173a5c">pathwayDe</text>
+<text x="1294.0" y="148" text-anchor="middle" font-size="13" font-weight="400" fill="#364352">GSEA and ORA</text>
+<rect x="623" y="218" width="172" height="80" rx="13" fill="#f8fcff" stroke="#8dbce4" stroke-width="1.6"/>
+<g transform="translate(632.0 243.0) scale(0.875)" color="#397aad" stroke="#397aad" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3L27 7V15C27 22 22 27 16 30C10 27 5 22 5 15V7Z"/><path d="M10 16L14 20L22 11"/></g>
+<text x="668" y="250" text-anchor="start" font-size="15" font-weight="700" fill="#173a5c">stabilityAudit</text>
+<text x="668" y="272" text-anchor="start" font-size="12.5" font-weight="400" fill="#364352">Check references</text>
+<rect x="818" y="393" width="172" height="102" rx="13" fill="#fff8f0" stroke="#efb37d" stroke-width="1.6"/>
+<g transform="translate(889.0 404.0) scale(0.9375)" color="#c17a41" stroke="#c17a41" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4H29L20 15V26L12 30V15Z"/></g>
+<text x="904.0" y="452" text-anchor="middle" font-size="16" font-weight="700" fill="#743d18">prepWTA</text>
+<text x="904.0" y="475" text-anchor="middle" font-size="13" font-weight="400" fill="#364352">RNA AOI QC</text>
+<rect x="1013" y="393" width="172" height="102" rx="13" fill="#fff8f0" stroke="#efb37d" stroke-width="1.6"/>
+<g transform="translate(1084.0 404.0) scale(0.9375)" color="#c17a41" stroke="#c17a41" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 27V5M4 27H29M9 20L15 14L20 17L28 7"/><circle cx="9" cy="20" r="2" fill="currentColor"/><circle cx="15" cy="14" r="2" fill="currentColor"/><circle cx="20" cy="17" r="2" fill="currentColor"/><circle cx="28" cy="7" r="2" fill="currentColor"/></g>
+<text x="1099.0" y="452" text-anchor="middle" font-size="16" font-weight="700" fill="#743d18">normalizationWta</text>
+<text x="1099.0" y="475" text-anchor="middle" font-size="13" font-weight="400" fill="#364352">LOQ filter + Q3</text>
+<rect x="1208" y="393" width="172" height="102" rx="13" fill="#fff8f0" stroke="#efb37d" stroke-width="1.6"/>
+<g transform="translate(1279.0 404.0) scale(0.9375)" color="#c17a41" stroke="#c17a41" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 28H29"/><rect x="6" y="17" width="5" height="11" rx=".6" fill="currentColor" fill-opacity=".20"/><rect x="14" y="10" width="5" height="18" rx=".6" fill="currentColor" fill-opacity=".35"/><rect x="22" y="3" width="5" height="25" rx=".6" fill="currentColor" fill-opacity=".55"/></g>
+<text x="1294.0" y="452" text-anchor="middle" font-size="16" font-weight="700" fill="#743d18">deWta</text>
+<text x="1294.0" y="475" text-anchor="middle" font-size="13" font-weight="400" fill="#364352">RNA DE</text>
+</g></svg>
