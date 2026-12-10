@@ -1,61 +1,87 @@
 #' Normalize GeoMx protein data
 #'
-#' Full normalization pipeline for GeoMx protein data. Protein-specific
-#' throughout: uses IgG isotype controls for background, housekeeping
-#' proteins for technical normalization, and produces NegNorm and S2B
-#' diagnostics per protein per AOI.
+#' QC and normalization of GeoMx protein counts. Uses the IgG isotype
+#' controls as background and housekeeping (HK) proteins as a technical
+#' reference. Runs in this order, writing plots and CSV files to savePath:
+#' \enumerate{
+#'   \item IgG QC. For each IgG, the CV of log10(count + 1) is computed within
+#'     each segment and averaged over segments; its minimum Spearman r with
+#'     the mean log2 count of the other IgGs is taken over segments. An IgG is
+#'     excluded if CV > iggCvThresh or min r < iggMinSegCor.
+#'   \item AOI QC. An AOI is flagged if |RLE median| > rleMedThresh, if the
+#'     z-score of log10 total signal (signal proteins only) <
+#'     totalSigZThresh, or if the z-score of log10 IgG geomean > iggZThresh.
+#'     Flagged AOIs are removed only if removeOutliers = TRUE.
+#'   \item Protein detection filter. Per AOI, LOQ = geomean x geoSD^2 of the
+#'     stable IgGs. A protein is kept if its raw count is above the LOQ in at
+#'     least loqMinFrac of the AOIs, or if it is in retainProteins.
+#'   \item Normalization of the kept proteins. Each method multiplies an AOI's
+#'     counts by a scale factor, SF = geomean over AOIs of x / x of that AOI,
+#'     where x is the AOI's stable-IgG geomean ("NegNorm"), its HK geomean
+#'     ("HK"), or its AOISurfaceArea ("Area"). Diagnostics (RLE, PCA,
+#'     IgG-HK concordance) compare the methods.
+#' }
 #'
-#' @param protSe SummarizedExperiment. Raw protein counts. colData must
-#'   include Samples, SegmentLabel, SlideName.
-#' @param assayName character. Raw counts assay name. Default "counts".
-#' @param iggNames character vector or NULL. Names of IgG control rows in
-#'   the SE (e.g. c("Ms IgG1","Ms IgG2a","Rb IgG")). If NULL, the function
-#'   auto-detects rows matching "IgG" (case-insensitive). Always verify
-#'   auto-detection with the logged output. Regardless of what's supplied
-#'   here (or auto-detected), any remaining row whose name matches "igg"
-#'   (case-insensitive) is ALSO added as a control row before signal/HK
-#'   separation -- isotype controls have no biological target, so none
-#'   should ever end up as a testable outcome row just because a caller's
-#'   list happened to omit one (logged as a warning when this triggers).
-#' @param hkNames character vector. Names of housekeeping protein rows
-#'   (e.g. c("GAPDH","Histone H3","S6")). No auto-detection — must be
-#'   supplied. HK proteins are biology-dependent and cannot be safely
-#'   inferred from naming alone.
-#' @param loqMinFrac numeric [0,1]. Minimum fraction of AOIs in which a
-#'   protein must exceed LOQ (IgG geomean × IgG geoSD²). Default 0.1 (10%).
-#' @param iggCvThresh numeric. CV threshold above which an IgG is flagged
-#'   as unstable and excluded from geomean background. Default 0.5.
-#' @param iggZThresh numeric. Z-score on log10(IgG geomean+1) above which
-#'   an AOI is flagged as high-background. Default 3.
-#' @param rleMedThresh numeric. RLE median threshold for AOI QC. Default 1.
-#' @param totalSigZThresh numeric. Z-score threshold on log10(TotalSignal) of
-#' all proteins except for IgG and HK for flagging low-signal AOIs. Default -2.5.
-#' @param removeOutliers logical. Remove flagged AOIs before normalization.
-#'   Default FALSE (flags recorded in colData only).
-#' @param normMethods character vector. Which normalizations to run.
-#'   Any subset of c("NegNorm","HK"). Default c("NegNorm","HK").
-#'   IgG = geometric mean of stable IgGs. HK = geometric mean of stable
-#'   HK proteins. Q3 = 75th percentile of signal proteins only.
-#' @param segmentCol character. colData column for segment/ROI class.
-#'   Default "SegmentLabel".
-#' @param brainRegionCols character vector. Optional colData columns
-#'   encoding brain region as TRUE/FALSE. Derived into BrainRegion for PCA.
-#' @param pcaColorCols character vector. colData columns to use as color
-#'   aesthetics in PCA plots.
-#' @param savePath character. Output directory for all plots and CSVs.
+#' @param protSe SummarizedExperiment of raw protein counts, proteins in rows
+#'   and AOIs in columns. colData must have the columns Samples (= the column
+#'   names), SlideName and segmentCol; AOISurfaceArea is needed for "Area"
+#'   normalization and is used for area diagnostics when present.
+#' @param assayName character. Assay of raw counts. Default "counts"; if it
+#'   is not found the first assay is used, with a warning.
+#' @param iggNames character vector or NULL. Rows of IgG isotype controls
+#'   (e.g. c("Ms IgG1", "Ms IgG2a", "Rb IgG")). If NULL, all rows whose name
+#'   contains "IgG" (case-insensitive). Whatever is given, every row whose name
+#'   contains "igg" is also treated as a control, never as a signal protein
+#'   (with a warning).
+#' @param hkNames character vector, required. Rows of housekeeping proteins
+#'   (e.g. c("GAPDH", "Histone H3", "S6")). Not auto-detected, because which
+#'   proteins are stable depends on the tissue.
+#' @param loqMinFrac numeric in [0, 1]. Minimum fraction of AOIs in which a
+#'   protein must be above the LOQ to be kept. Default 0.1.
+#' @param iggCvThresh numeric. IgGs with a mean within-segment CV above this
+#'   are excluded from the background. Default 0.5.
+#' @param iggMinSegCor numeric. IgGs whose Spearman r with the other IgGs is
+#'   below this in any segment are excluded from the background. Default 0.3.
+#' @param iggZThresh numeric. AOIs with a z-score of log10 IgG geomean above
+#'   this are flagged as high background. Default 3.
+#' @param rleMedThresh numeric. AOIs with |median RLE| (log2 counts minus
+#'   each protein's median) above this are flagged. Default 1.
+#' @param totalSigZThresh numeric. AOIs with a z-score of log10 total signal
+#'   (all proteins except IgG and HK) below this are flagged. Default -2.5.
+#' @param removeOutliers logical. Remove the flagged AOIs before
+#'   normalization. Default FALSE: the flags are only recorded (qcFlag).
+#' @param normMethods character vector, any of "NegNorm", "HK" and "Area".
+#'   Default all three.
+#' @param pcaColorCols character vector or NULL. colData columns used to
+#'   colour the PCA plots; names not found are skipped with a warning.
+#' @param segmentCol character. colData column of the segment (AOI type).
+#'   Default "SegmentLabel". It is copied to colData column SegmentLabel.
+#' @param segmentLevels character vector or NULL. Only AOIs of these segments
+#'   are used, in this order. Default NULL: all segments.
+#' @param brainRegionCols character vector or NULL. colData columns that are
+#'   TRUE/FALSE (or yes/no, 1/0) for each brain region; combined into one
+#'   colData column BrainRegion.
+#' @param savePath character. Folder for the plots and CSV files (created if
+#'   missing).
+#' @param retainProteins character vector or NULL. Signal proteins kept even
+#'   if they fail the detection filter (e.g. a pathology marker), with a
+#'   warning.
 #'
-#' @return SummarizedExperiment with assays:
-#'   "counts"     : raw counts (signal proteins only, QC-passed AOIs)
-#'   "log2counts" : log2(counts + 1)
-#'   "NegNorm"        : NegNorm matrix (count / IgG geomean per AOI)
-#'   "s2b"        : S2B matrix (SNR / median SNR across AOIs per protein)
-#'   "iggNorm"    : IgG-normalized counts (if "IgG" in normMethods)
-#'   "hkNorm"     : HK-normalized counts (if "HK" in normMethods)
-#'   "q3norm"     : Q3-normalized counts (if "Q3" in normMethods)
-#'   Plus log2 versions of each normalization.
-#'   colData additions: iggGeoMean, iggZ, totalSignal, rleMed,
-#'                      totalSigZ, qcFlag, iggSf, hkSf, q3Sf
-#'   metadata: normDiagnostics list
+#' @return A SummarizedExperiment of the signal proteins that pass the
+#'   detection filter (IgG and HK rows removed) and the AOIs kept, with:
+#'   \describe{
+#'     \item{assays}{those of protSe; countsFilt (raw counts) and log2counts
+#'       (log2(count + 1)); s2b (count / the AOI's stable-IgG geomean, not
+#'       rescaled); and for each method in normMethods its normalized counts
+#'       and their log2(x + 1): NegNorm, log2NegNorm; hkNorm, log2hkNorm;
+#'       areaNorm, log2areaNorm.}
+#'     \item{colData}{that of protSe plus SegmentLabel, BrainRegion (if
+#'       brainRegionCols), TotalSignal, iggGeoMean, iggZ, rleMed, totalSigZ,
+#'       qcFlag, negNormSf, and hkSf and areaSf if those methods are run.}
+#'     \item{metadata}{normDiagnostics: numbers of proteins and AOIs before
+#'       and after, flagged AOIs, stable IgGs, the thresholds used, the RLE
+#'       IQR benchmark and the IgG-HK concordance.}
+#'   }
 #'
 #' @references
 #'   Decalf et al. (2019) J Immunol. User perspective on GeoMx DSP.
@@ -66,7 +92,8 @@
 #' @export
 
 normalizeGeoMxProtein <- function(protSe, assayName="counts", iggNames= NULL,
-                                  hkNames,loqMinFrac=0.1, iggCvThresh=0.5, iggZThresh=3,
+                                  hkNames,loqMinFrac=0.1, iggCvThresh=0.5,
+                                  iggMinSegCor=0.3, iggZThresh=3,
                                   rleMedThresh=1, totalSigZThresh= -2.5, removeOutliers=FALSE,
                                   normMethods=c("NegNorm", "HK", "Area"), pcaColorCols=NULL,
                                   segmentCol="SegmentLabel", segmentLevels=NULL, 
@@ -369,7 +396,6 @@ normalizeGeoMxProtein <- function(protSe, assayName="counts", iggNames= NULL,
                           fileName="B2_igg_correlation_pairs_bySegment.png",
                           mainTitle="IgG control correlation by segment")
 
-        iggMinSegCor <- 0.3   ## add to function signature
         iggLog2_all <- log2(iggMat + 1)
 
         minSegCorVec <- sapply(iggNames, function(ig) {
@@ -1119,7 +1145,8 @@ ggsave(file.path(savePath, "C2_hk_CV_bySegment.png"), plot=pC2, width=max(6,
         nProteinsAfterNegNorm = nrow(signalFilt), nAoisRaw= ncol(signalMat),
         nAoisFlagged= length(failAois), nAoisFinal= ncol(signalFilt), flaggedAois=failAois,
         stableIggs=stableIggs, hkNames=hkNames,
-        loqMinFrac=loqMinFrac, iggCvThresh= iggCvThresh, iggZThresh= iggZThresh,
+        loqMinFrac=loqMinFrac, iggCvThresh= iggCvThresh,
+        iggMinSegCor=iggMinSegCor, iggZThresh= iggZThresh,
         rleMedThresh= rleMedThresh, totalSigZThresh= totalSigZThresh,
         removeOutliers= removeOutliers, normMethods= normMethods,
         rleIqrBenchmark= rleIqrDf, negNormHkConcordance=hkIggCor,

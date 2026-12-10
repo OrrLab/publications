@@ -285,6 +285,7 @@ args <- c(protSe="Raw protein counts of the cohort's AOIs (a SummarizedExperimen
           hkNames="Housekeeping proteins: the reference for HK normalization.",
           loqMinFrac="A protein is kept if it is above the LOQ (IgG geomean x IgG geoSD^2) in at least this fraction of AOIs.",
           iggCvThresh="An IgG whose coefficient of variation (of log10 counts, within each segment, averaged over segments) is above this is not used as background.",
+          iggMinSegCor="An IgG whose Spearman correlation with the other IgGs is below this in any segment is not used as background.",
           iggZThresh="AOI QC: an AOI whose IgG background z-score is above this is flagged (high background).",
           rleMedThresh="AOI QC: an AOI whose median RLE (log2 count minus the protein's median over AOIs) is beyond plus or minus this is flagged.",
           totalSigZThresh="AOI QC: an AOI whose total-signal z-score is below this is flagged (low signal).",
@@ -292,7 +293,7 @@ args <- c(protSe="Raw protein counts of the cohort's AOIs (a SummarizedExperimen
           normMethods="Normalizations to compute: Area (AOI surface area), HK (housekeeping geomean), NegNorm (IgG geomean).",
           segmentCol="colData column that groups the AOIs in the QC plots.")
 yamlKey <- c(protSe=NA, iggNames="igGs", hkNames="hkPr", loqMinFrac="loqMinFrac",
-             iggCvThresh="iggCvThresh", iggZThresh="iggZThresh", rleMedThresh="rleMedThresh",
+             iggCvThresh="iggCvThresh", iggMinSegCor="iggMinSegCor", iggZThresh="iggZThresh", rleMedThresh="rleMedThresh",
              totalSigZThresh="totalSigZThresh", removeOutliers=NA, normMethods="normMethods",
              segmentCol="segmentCol")
 val <- function(cohort, a) {

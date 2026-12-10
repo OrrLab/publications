@@ -45,7 +45,9 @@ params:
     normMethods: ["Area", "HK", "NegNorm"]
     loqMinFrac: 0.1
     iggCvThresh: 0.8
-    ## The IgG min segment correlation (0.3) is fixed inside normalizeGeoMxProtein.
+    ## An IgG is also dropped from the background if its Spearman r with the
+    ## other IgGs is below this in any segment.
+    iggMinSegCor: 0.3
     iggZThresh: 3
     ## IgGs used for background (AOI QC IgG z-score, LOQ, NegNorm), as in the
     ## paper's Methods. IgGs not listed are dropped from the data entirely

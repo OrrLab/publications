@@ -138,6 +138,7 @@ for(cohort in cohortNames){
         iggNames=iggNames, hkNames=cohortParams[["hkPr"]],
         loqMinFrac=cohortParams[["loqMinFrac"]],
         iggCvThresh=cohortParams[["iggCvThresh"]],
+        iggMinSegCor=cohortParams[["iggMinSegCor"]],
         iggZThresh=cohortParams[["iggZThresh"]],
         rleMedThresh=cohortParams[["rleMedThresh"]],
         totalSigZThresh=cohortParams[["totalSigZThresh"]],
