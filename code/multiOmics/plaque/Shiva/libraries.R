@@ -66,7 +66,9 @@ log_formatter(formatter_glue)
 ## working directory on every call.
 futile.logger::flog.threshold(futile.logger::ERROR, name="VennDiagramLogger")
 ## Used only as pkg::fun(): installed if missing, not attached.
+## pandoc (the R package) installs the pandoc program, which rmarkdown needs
+## for the summary report, when the computer has none (summary_report.R).
 called <- caLibraries(packages=c("GGally", "rlang", "tidyr", "tibble", "ggrepel",
                                  "scales", "rstatix", "stringr", "rmarkdown",
-                                 "knitr", "ragg"),
+                                 "knitr", "ragg", "pandoc"),
                       doCalling=FALSE)

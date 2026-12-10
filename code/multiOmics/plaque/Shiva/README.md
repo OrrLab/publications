@@ -15,7 +15,8 @@ expression (DE) of proteins and genes, and pathway analysis.
 ## What you need
 
 - **R 4.5** (we used R 4.5.1 on macOS; Linux should work too).
-- **An internet connection**, to install R packages and for the KEGG pathway
+- **An internet connection**, to install R packages (and pandoc, for the
+  summary report, if your computer has none) and for the KEGG pathway
   analysis.
 - **About 2 GB of free disk space**, mostly for R packages.
 - **Time:** the pipeline takes about 12 minutes. The first run also installs
@@ -102,8 +103,11 @@ Done in 12 mins. Results: .../publications/result/plaque/2026-12-08_reproduce_Su
 `publications/result/plaque/2026-12-08_reproduce_Sun/summaryReport/summary_report.html`
 (open it in a web browser).
 It explains the pipeline and the data, and shows the main results. Making it
-needs pandoc, which comes with RStudio; without pandoc this one step is
-skipped with a message, and everything else still runs.
+needs the program pandoc. RStudio comes with it; if your computer has no
+pandoc, the pipeline downloads pandoc 3.10.1 for R (into your R data folder,
+no admin rights needed). Only if that fails, e.g. without internet, is this one
+step skipped: the last line of the run then says so, and everything else
+still runs.
 
 The results are in `publications/result/plaque/2026-12-08_reproduce_Sun/`, one
 folder per task:

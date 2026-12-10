@@ -277,9 +277,13 @@ params:
   summaryReport:
     ## Runs scripts/summary_report.R: renders rmd into
     ## <experimentPath>/summaryReport/summary_report.html. It only reads the
-    ## outputs of the tasks above, so run it last. Needs pandoc (comes with
-    ## RStudio); without it the task is skipped with a message.
+    ## outputs of the tasks above, so run it last. Needs pandoc: the one of
+    ## RStudio or on the PATH, or else pandocVersion is downloaded for R.
+    ## Without internet and without pandoc the task is skipped with a warning.
     rmd: "reports/summary_report.Rmd"
+    ## The pandoc version installed when there is none (the one used for the
+    ## paper's report). Newer versions warn about rmarkdown's --mathjax option.
+    pandocVersion: "3.10.1"
     ## Figures shown, by report section (qc, de, pathway), in this order.
     ## file is relative to the experiment's result folder.
     figures:

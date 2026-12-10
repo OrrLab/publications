@@ -12,8 +12,10 @@
 ##            (downloaded from GEO if missing, once its link is set in
 ##            application.yaml; checked against its md5 either way)
 ##   results  <publications folder>/result/plaque/2026-12-08_reproduce_Sun/<task>/
-## Missing CRAN/Bioconductor packages are installed (libraries.R). The whole
-## run takes about 15 minutes, most of it pathway analysis.
+## Missing CRAN/Bioconductor packages are installed (libraries.R), and so is
+## pandoc, for the summary report, if the computer has none
+## (scripts/summary_report.R). The whole run takes about 15 minutes, most of it
+## pathway analysis.
 
 reproduceStart <- Sys.time()
 
@@ -47,6 +49,9 @@ log_formatter(formatter_glue)
 pipelineDir <- .scriptDir()
 log_info("Reproducing Sun, Hudson et al. from ", pipelineDir)
 
+## Checked at the end; presetTasks is removed once runall.R has run.
+reportRequested <- "summaryReport" %in% presetTasks
+
 ## runall.R reads its files relative to the working directory; the original
 ## one is restored at the end, and so is the interactive mode of runall.R.
 oldWd <- setwd(pipelineDir)
@@ -60,3 +65,14 @@ writeLines(capture.output(sessionInfo()),
            file.path(experimentPath, "sessionInfo.txt"))
 log_info("Done in ", format(round(Sys.time() - reproduceStart, 1)),
          ". Results: ", experimentPath)
+## The summary report is skipped, with a warning easy to miss in the log, when
+## pandoc is missing and cannot be installed; a report from an earlier run
+## would then be out of date. Not checked if summaryReport was not run.
+reportFile <- file.path(experimentPath, "summaryReport", "summary_report.html")
+if (reportRequested) {
+    if (file.exists(reportFile) && file.mtime(reportFile) >= reproduceStart)
+        log_info("Summary report: ", reportFile)
+    else
+        log_warn("The summary report was NOT made (see the summaryReport ",
+                 "warning above): all other results are complete.")
+}
