@@ -1,0 +1,492 @@
+---
+title: "Plaque GeoMx multi-omics: pipeline summary"
+subtitle: "Sun, Hudson *et al.*, Spatial Multi-Omics Workflow and Analytical Guidelines for Alzheimer's Neuropathology"
+date: "`r format(Sys.Date())`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 2
+    number_sections: true
+    self_contained: true
+---
+
+<!--
+Shiva, 2026-12-09. Rendered by the task summaryReport (scripts/summary_report.R),
+which provides exCon, taskParams, experimentPath and dataPath. It only reads the
+outputs of the earlier tasks of the experiment. The figures shown are listed in
+the experiment yaml (params: summaryReport: figures).
+-->
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo=FALSE, message=FALSE, warning=FALSE, comment="")
+if (!exists("exCon"))
+    stop("Render this report with the task summaryReport ",
+         "(reproduce_pipeline.R, or runall.R with that task).")
+suppressPackageStartupMessages(library(MultiAssayExperiment))
+res <- exCon$experimentPath
+rp <- taskParams
+resFile <- function(f) file.path(res, f)
+
+## Prints the figures of one report section, as listed in the yaml.
+showFigures <- function(section) {
+    for (f in Filter(function(x) x$section == section, rp$figures)) {
+        path <- resFile(f$file)
+        cat("\n\n**Figure ", f$fig, ".** ", f$caption, "\n\n", sep="")
+        if (file.exists(path))
+            cat("![](", path, "){width=100%}\n\n", sep="")
+        else
+            cat("*Not found: `", f$file, "`. Did its task run?*\n\n", sep="")
+    }
+}
+kable <- function(x, ...) knitr::kable(x, row.names=FALSE, ...)
+## The experiment yaml as written (the values shown in sections 2 and 3).
+expFile <- file.path("experiments", paste0(exCon$experiment, ".yaml"))
+ey <- yaml::read_yaml(expFile)
+fmt <- function(x) if (is.null(x)) "(not set)" else paste(unlist(x), collapse=", ")
+## A proteinPass1 setting for one cohort: the cohort block wins over the task level.
+pp1 <- function(cohort, key) {
+    p <- ey$params$proteinPass1
+    if (!is.null(p[[cohort]][[key]])) p[[cohort]][[key]] else p[[key]] }
+## p-values as text, so kable does not round 1e-21 to 0.
+pv <- function(x) formatC(x, format="g", digits=2)
+```
+
+**Experiment:** `r exCon$experiment`<br>
+**Purpose:** `r exCon$purpose`<br>
+**Results folder:** `r res`
+
+This page summarizes what the pipeline does, how the data are organized, and a
+few of the paper's results, all read from the outputs of this run. Figure
+numbers refer to the paper.
+
+# The pipeline
+
+One script, `reproduce_pipeline.R`, runs these tasks in order. Each task
+writes to its own folder in the results folder, and every parameter is in the
+experiment file `experiments/`r exCon$experiment`.yaml`.
+
+```{=html}
+<svg viewBox="0 0 1040 250" width="100%" xmlns="http://www.w3.org/2000/svg"
+     font-family="Helvetica, Arial, sans-serif" font-size="12">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7"
+            markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#555"/>
+    </marker>
+  </defs>
+  <g stroke="#555" stroke-width="1.5" fill="none" marker-end="url(#arr)">
+    <line x1="130" y1="128" x2="158" y2="128"/>
+    <line x1="280" y1="118" x2="308" y2="52"/>
+    <line x1="280" y1="138" x2="608" y2="210"/>
+    <line x1="430" y1="43" x2="458" y2="43"/>
+    <line x1="580" y1="43" x2="608" y2="43"/>
+    <line x1="730" y1="43" x2="758" y2="43"/>
+    <line x1="880" y1="43" x2="908" y2="43"/>
+    <line x1="520" y1="66" x2="520" y2="103"/>
+    <line x1="670" y1="66" x2="670" y2="188"/>
+    <line x1="730" y1="213" x2="758" y2="213"/>
+    <line x1="880" y1="213" x2="908" y2="213"/>
+  </g>
+  <g stroke-width="1.2">
+    <rect x="10"  y="105" width="120" height="46" rx="6" fill="#eeeeee" stroke="#888"/>
+    <rect x="160" y="105" width="120" height="46" rx="6" fill="#eeeeee" stroke="#888"/>
+    <rect x="310" y="20"  width="120" height="46" rx="6" fill="#dbe5ec" stroke="#436C85"/>
+    <rect x="460" y="20"  width="120" height="46" rx="6" fill="#dbe5ec" stroke="#436C85"/>
+    <rect x="610" y="20"  width="120" height="46" rx="6" fill="#dbe5ec" stroke="#436C85"/>
+    <rect x="760" y="20"  width="120" height="46" rx="6" fill="#dbe5ec" stroke="#436C85"/>
+    <rect x="910" y="20"  width="120" height="46" rx="6" fill="#dbe5ec" stroke="#436C85"/>
+    <rect x="460" y="105" width="120" height="46" rx="6" fill="#dbe5ec" stroke="#436C85"/>
+    <rect x="610" y="190" width="120" height="46" rx="6" fill="#f7e6d8" stroke="#DE9960"/>
+    <rect x="760" y="190" width="120" height="46" rx="6" fill="#f7e6d8" stroke="#DE9960"/>
+    <rect x="910" y="190" width="120" height="46" rx="6" fill="#f7e6d8" stroke="#DE9960"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="70"  y="125" font-weight="bold">Input</text><text x="70"  y="141">Excel file</text>
+    <text x="220" y="125" font-weight="bold">prepRaw</text><text x="220" y="141">build the MAE</text>
+    <text x="370" y="40"  font-weight="bold">proteinPass1</text><text x="370" y="56">QC + normalize</text>
+    <text x="520" y="40"  font-weight="bold">bioInfQc</text><text x="520" y="56">biology-based QC</text>
+    <text x="670" y="40"  font-weight="bold">proteinPass2</text><text x="670" y="56">QC + normalize again</text>
+    <text x="820" y="40"  font-weight="bold">deProteome</text><text x="820" y="56">protein DE</text>
+    <text x="970" y="40"  font-weight="bold">pathwayDe</text><text x="970" y="56">GSEA and ORA</text>
+    <text x="520" y="125" font-weight="bold">stabilityAudit</text><text x="520" y="141">check references</text>
+    <text x="670" y="210" font-weight="bold">prepWTA</text><text x="670" y="226">RNA AOI QC</text>
+    <text x="820" y="210" font-weight="bold">normalizationWta</text><text x="820" y="226">LOQ filter + Q3</text>
+    <text x="970" y="210" font-weight="bold">deWta</text><text x="970" y="226">RNA DE</text>
+  </g>
+  <g font-size="11" fill="#436C85"><text x="310" y="12">Protein</text></g>
+  <g font-size="11" fill="#c27a3f"><text x="740" y="183">RNA (whole transcriptome)</text></g>
+  <g font-size="10" fill="#555"><text x="676" y="130">AOIs kept</text></g>
+</svg>
+```
+
+| Task | What it does |
+|---|---|
+| `prepRaw` | Reads the Excel file and builds one MultiAssayExperiment (MAE) with the protein and RNA data of every AOI. |
+| `proteinPass1` | Protein QC (IgG choice, AOI QC, limit-of-quantification filter) and three normalizations: Area, housekeeping proteins (HK) and IgGs (NegNorm). |
+| `bioInfQc` | Biology-informed QC: per case, plaque AOIs must have more amyloid-beta 1-42 than that case's control AOIs; AOIs of failing cases are excluded. |
+| `stabilityAudit` | Checks that the normalization references (HK proteins, IgGs, area) do not differ between groups. |
+| `proteinPass2` | Protein QC and normalization again, without the excluded AOIs. Used by all later protein analyses. |
+| `deProteome` | Protein differential expression (limma), plaque vs control and tangle (AT8+) vs AT8-, for each normalization. |
+| `pathwayDe` | Pathway analysis of the protein DE results (GSEA and ORA on GO, KEGG and Reactome). |
+| `prepWTA` | RNA data of the AOIs kept by the protein pipeline, and an RNA QC that drops AOIs without signal. |
+| `normalizationWta` | RNA gene filter (limit of quantification from negative probes) and Q3 normalization, for the plaque center and the two rings. |
+| `deWta` | RNA differential expression (limma), plaque vs control, per segment. |
+| `summaryReport` | This page. |
+
+# Settings: one YAML file per experiment
+
+Every setting of a run is in one text file, `experiments/`r exCon$experiment`.yaml`.
+The code reads its settings from there, so you never need to edit the R
+scripts to try other settings. Its shape (shortened; the full file is in
+section [All parameters](#all-parameters)):
+
+```{r yamlShape, results="asis"}
+q <- function(x) paste0("[", paste0('"', unlist(x), '"', collapse=", "), "]")
+tk <- unlist(ey$tasks)
+cat("```yaml\n",
+'# required: what this run is for\n',
+'purpose: "', ey$purpose, '"\n',
+'# the tasks, run in this order (', length(tk), ' here)\n',
+'tasks: ["', tk[1], '", "', tk[2], '", ..., "', tk[length(tk)], '"]\n',
+'# the input data (defined in application.yaml)\n',
+'dataset: ', ey$dataset, '\n',
+'\n',
+'params:\n',
+'  common:                     # used by every task\n',
+'    seed: ', ey$params$common$seed, '\n',
+'  proteinPass1:               # one block per task, named as in "tasks"\n',
+'    normMethods: ', q(ey$params$proteinPass1$normMethods), '   # applies to every cohort\n',
+'    loqMinFrac: ', ey$params$proteinPass1$loqMinFrac, '\n',
+'    plaque:                   # a cohort block: settings for this cohort only\n',
+'      igGs: ', q(pp1("plaque", "igGs")), '\n',
+'      hkPr: ', q(pp1("plaque", "hkPr")), '\n',
+'    tangle:\n',
+'      igGs: ', q(pp1("tangle", "igGs")), '\n',
+'      ...\n',
+'  deProteome:\n',
+'    pvThreshold: ', ey$params$deProteome$pvThreshold, '\n',
+'  ...\n',
+"```\n", sep="")
+```
+
+## Changing a setting
+
+Keep the paper's file as it is and make your own experiment file that lists
+only what you change. Everything else comes from the paper's file.
+
+1. Create a new file in `experiments/`, for example `experiments/my_test.yaml`:
+
+    ```yaml
+    purpose: "My test: keep genes above LOQ in at least 20% of AOIs"
+    basedOn: "`r exCon$experiment`"
+    params:
+      normalizationWta:
+        minRoi: 0.2
+    ```
+
+    `purpose` is required, and the file must end with an empty line.
+2. In `reproduce_pipeline.R`, set `presetExperiment <- "my_test"`. To rerun
+   only some tasks, also shorten `presetTasks` (a task needs the results of
+   the tasks before it in the same experiment).
+3. Run `Rscript reproduce_pipeline.R`. The results go to a new folder,
+   `result/plaque/my_test/`, so the paper's results are kept.
+
+Settings people change most (`a → b` means `params: a: b:` in the file):
+
+```{r commonSettings}
+kable(data.frame(
+    Setting=c("Random seed",
+              "IgGs used for background (per cohort)",
+              "Housekeeping proteins (per cohort)",
+              "Protein normalizations run",
+              "DE significance cutoff (proteins)",
+              "RNA genes kept: fraction of AOIs above LOQ",
+              "Figures on this page"),
+    Where=c("common → seed",
+            "proteinPass1 → plaque / tangle → igGs",
+            "proteinPass1 → plaque / tangle → hkPr",
+            "proteinPass1 → normMethods",
+            "deProteome → pvThreshold (p-value column: plaque / tangle → pvCol)",
+            "normalizationWta → minRoi",
+            "summaryReport → figures"),
+    `Value in this run`=c(fmt(ey$params$common$seed),
+              paste0("plaque: ", fmt(pp1("plaque", "igGs")), "; tangle: ", fmt(pp1("tangle", "igGs"))),
+              paste0("plaque: ", fmt(pp1("plaque", "hkPr")), "; tangle: ", fmt(pp1("tangle", "hkPr"))),
+              fmt(ey$params$proteinPass1$normMethods),
+              paste0(fmt(ey$params$deProteome$pvThreshold), " (plaque: ",
+                     fmt(ey$params$deProteome$plaque$pvCol), ", tangle: ",
+                     fmt(ey$params$deProteome$tangle$pvCol), ")"),
+              fmt(ey$params$normalizationWta$minRoi),
+              paste(length(ey$params$summaryReport$figures), "figures")),
+    check.names=FALSE))
+```
+
+In the paper's file `proteinPass2` copies all settings of `proteinPass1` (a
+YAML anchor, `<<: *proteinNorm`). That copy only works inside one file: in
+your own file, set a protein QC or normalization setting under both
+`proteinPass1` and `proteinPass2`.
+
+# The data: one MultiAssayExperiment
+
+`prepRaw` puts all the data in one
+[MultiAssayExperiment](https://bioconductor.org/packages/MultiAssayExperiment)
+(MAE), saved as `data/multiomics/Plaque-Multiomic-Data/mae/mae.rds` in the
+pipeline folder. It holds two experiments measured on the same AOIs:
+
+```{r mae}
+mae <- readRDS(file.path(dataPath, "mae", "mae.rds"))
+mae
+```
+
+```{r maeSchematic, results="asis"}
+## The MAE schematic (drawn by hand). Put it in reports/figures/ as
+## mae_schematic.svg or mae_schematic.png; the report shows the first it finds.
+schem <- file.path("reports", "figures", c("mae_schematic.svg", "mae_schematic.png"))
+schem <- schem[file.exists(schem)][1]
+if (!is.na(schem))
+    cat("![How the MAE is organized.](", normalizePath(schem), "){width=100%}\n\n", sep="")
+```
+
+```{r maeTable}
+kable(data.frame(
+    Experiment=names(experiments(mae)),
+    Features=vapply(experiments(mae), nrow, 1L),
+    AOIs=vapply(experiments(mae), ncol, 1L),
+    Assay=vapply(experiments(mae), function(x) paste(assayNames(x), collapse=", "), ""),
+    "Feature types"=vapply(experiments(mae), function(x) {
+        ## The RNA negative probes (NegProbe-WTX.1, .2, ...) have no CodeClass
+        ## except the first, so count them by name.
+        cc <- rowData(x)$CodeClass
+        cc[grepl("^NegProbe", rownames(x))] <- "Negative"
+        t1 <- table(cc); paste(names(t1), t1, sep=": ", collapse=", ")}, ""),
+    check.names=FALSE))
+```
+
+- **Rows** are proteins (antibody targets, including IgG negative controls and
+  housekeeping proteins) or genes. `rowData()` has the probe annotation, e.g.
+  `HUGOSymbol` and `CodeClass`.
+- **Columns** are AOIs (areas of illumination), named
+  `<slide>_<ROI>_<segment>`. Both experiments have the same AOIs, and
+  `sampleMap(mae)` links them.
+- **`colData(mae)`** describes each AOI in `r ncol(colData(mae))` columns. The
+  ones used most:
+
+| Column | Meaning |
+|---|---|
+| `SlideName`, `ScanLabel`, `ROILabel` | Slide, scan and region of interest. |
+| `SegmentLabel`, `RingDepth` | Plaque center, ring 1 or ring 2 (or the full ROI for tangles). |
+| `Group` | `HP_1`/`HP_2`/`HP_3`: plaque center/ring 1/ring 2. `HC_1`/`HC_2`/`HC_3`: the matching control AOIs. |
+| `DiseaseCondition` | AD, ALS, DLB or NDC (non-demented control). |
+| `BrainRegion` | Brain region of the ROI. |
+| `AT8Status` | Tangle cohort only: AT8-positive or negative ROI. |
+| `AOISurfaceArea` | AOI area (µm²), used by the Area normalization. |
+
+The paper analyses two cohorts of AOIs, set in the experiment file: **plaque**
+(the center/ring segments) and **tangle** (the full ROIs of scan
+`7704_AD_w_NP_Gx2`).
+
+```{r aoiCounts}
+cd <- as.data.frame(colData(mae))
+cd$Cohort <- ifelse(cd$SegmentLabel == "Full ROI", "tangle", "plaque")
+cd$Label <- ifelse(cd$Cohort == "tangle", cd$AT8Status, cd$Group)
+tab <- as.data.frame.matrix(table(paste(cd$Cohort, cd$Label), cd$DiseaseCondition))
+kable(cbind(`Cohort, group`=rownames(tab), tab),
+      caption="AOIs in the MAE, by cohort, group and disease (before any QC).")
+```
+
+To use the MAE yourself (run in the pipeline folder):
+
+```{r maeExample, echo=TRUE}
+library(MultiAssayExperiment)
+mae <- readRDS("data/multiomics/Plaque-Multiomic-Data/mae/mae.rds")
+protein <- assay(mae[["Protein"]], "counts")   # proteins x AOIs, raw counts
+rna <- assay(mae[["RNA"]], "counts")           # genes x AOIs, raw counts
+## Amyloid-beta 1-42 and GFAP (measured as protein and as RNA) in the plaque
+## centers: subset rows by name and AOIs by colData, then one row per AOI.
+centers <- mae[c("Amyloid-Beta 1-42", "GFAP"), mae$Group %in% "HP_1", ]
+head(as.data.frame(wideFormat(centers)))
+```
+
+# QC and normalization
+
+## The protein normalization function
+
+Both protein passes (`proteinPass1`, `proteinPass2`) run
+`scripts/protein_qc_norm.R`. For each cohort it takes the raw protein counts
+from the MAE, drops the IgGs not listed in `igGs` (and, in pass 2, the AOIs
+excluded by `bioInfQc`), then calls `normalizeGeoMxProtein()` from
+`functions/normalizeGeoMxProtein.R`. This is the call, as it is in the script:
+
+```{r normCall, results="asis"}
+src <- readLines("scripts/protein_qc_norm.R")
+from <- grep("normSe <- normalizeGeoMxProtein(", src, fixed=TRUE)[1]
+to <- from - 1 + grep("savePath=savePath)", src[from:length(src)], fixed=TRUE)[1]
+cat("```r\n", paste(sub("^    ", "", src[from:to]), collapse="\n"), "\n```\n", sep="")
+```
+
+`cohortParams` holds the settings of `proteinPass1` in the experiment file,
+with the cohort's own block on top. The inputs in this run:
+
+```{r normInputs}
+args <- c(protSe="Raw protein counts of the cohort's AOIs (a SummarizedExperiment from the MAE).",
+          iggNames="IgG isotype controls: the background. Their geometric mean per AOI is used for AOI QC, the LOQ and NegNorm.",
+          hkNames="Housekeeping proteins: the reference for HK normalization.",
+          loqMinFrac="A protein is kept if it is above the LOQ (IgG geomean x IgG geoSD^2) in at least this fraction of AOIs.",
+          iggCvThresh="An IgG whose coefficient of variation (of log10 counts, within each segment, averaged over segments) is above this is not used as background.",
+          iggZThresh="AOI QC: an AOI whose IgG background z-score is above this is flagged (high background).",
+          rleMedThresh="AOI QC: an AOI whose median RLE (log2 count minus the protein's median over AOIs) is beyond plus or minus this is flagged.",
+          totalSigZThresh="AOI QC: an AOI whose total-signal z-score is below this is flagged (low signal).",
+          removeOutliers="Remove the flagged AOIs before normalizing.",
+          normMethods="Normalizations to compute: Area (AOI surface area), HK (housekeeping geomean), NegNorm (IgG geomean).",
+          segmentCol="colData column that groups the AOIs in the QC plots.")
+yamlKey <- c(protSe=NA, iggNames="igGs", hkNames="hkPr", loqMinFrac="loqMinFrac",
+             iggCvThresh="iggCvThresh", iggZThresh="iggZThresh", rleMedThresh="rleMedThresh",
+             totalSigZThresh="totalSigZThresh", removeOutliers=NA, normMethods="normMethods",
+             segmentCol="segmentCol")
+val <- function(cohort, a) {
+    if (a == "protSe") return(paste0(sapply(c("proteinPass1", "proteinPass2"), function(t) {
+        f <- resFile(file.path(t, cohort, "summary.csv"))
+        if (file.exists(f)) read.csv(f)$aoisEnteringQc else NA }), " AOIs", c(" (pass 1)", " (pass 2)"),
+        collapse="; "))
+    if (a == "removeOutliers") return("TRUE")
+    v <- pp1(cohort, yamlKey[[a]])
+    if (a == "segmentCol") v <- v$col
+    fmt(v) }
+kable(data.frame(Argument=paste0("`", names(args), "`"),
+                 `YAML key`=ifelse(is.na(yamlKey), "(set in the script)", paste0("`", yamlKey, "`")),
+                 Meaning=unname(args),
+                 Plaque=sapply(names(args), function(a) val("plaque", a)),
+                 Tangle=sapply(names(args), function(a) val("tangle", a)),
+                 check.names=FALSE))
+```
+
+```{r normOutput, results="asis"}
+ns <- resFile("proteinPass2/plaque/normSe.rds")
+if (file.exists(ns)) {
+    nse <- readRDS(ns)
+    cat("It returns the normalized data as a SummarizedExperiment, saved as ",
+        "`<task>/<cohort>/normSe.rds` (the input of the DE and pathway tasks). ",
+        "For plaque, pass 2: ", nrow(nse), " proteins x ", ncol(nse), " AOIs, with assays ",
+        paste0("`", SummarizedExperiment::assayNames(nse), "`", collapse=", "),
+        ". The scale factors of each AOI are in its colData (`areaSf`, `hkSf`, `negNormSf`).\n", sep="")
+}
+```
+
+## AOIs and features kept
+
+```{r qcProtein}
+qc <- do.call(rbind, lapply(
+    c("proteinPass1/plaque", "proteinPass1/tangle", "proteinPass2/plaque", "proteinPass2/tangle"),
+    function(d) { f <- resFile(file.path(d, "summary.csv")); if (file.exists(f)) read.csv(f) }))
+if (!is.null(qc))
+    kable(qc[, c("task", "cohort", "aoisInCohort", "aoisRemovedByBioQc", "aoisRemovedByQc",
+                 "aoisKept", "proteinsTested", "proteinsKept", "stableIggs")],
+          col.names=c("Task", "Cohort", "AOIs in cohort", "Removed by bioInfQc",
+                      "Removed by AOI QC", "AOIs kept", "Proteins tested",
+                      "Proteins kept", "IgGs used"),
+          caption="Protein data. Pass 2 repeats pass 1 without the AOIs excluded by bioInfQc.")
+```
+
+```{r qcRna}
+wq <- resFile("prepWTA/wta_aoi_qc.csv")
+if (file.exists(wq)) {
+    w <- read.csv(wq)
+    rnaTab <- aggregate(kept ~ Segment, w, function(k) c(sum(length(k)), sum(k)))
+    rnaTab <- data.frame(Segment=rnaTab$Segment, In=rnaTab$kept[, 1], Kept=rnaTab$kept[, 2])
+    genes <- sapply(c(Center="Center", ring1="Ring", ring2="Ring"), function(s) {
+        f <- resFile(file.path("normalizationWta", s, "normLogExp.RData"))
+        if (!file.exists(f)) return(NA)
+        e <- new.env(); load(f, e); nrow(get(ls(e)[1], e)) })
+    rnaTab$Genes <- genes[rnaTab$Segment]
+    kable(rnaTab, col.names=c("Segment", "AOIs from protein pipeline", "AOIs kept by RNA QC",
+                              "Genes after LOQ filter"),
+          caption="RNA (whole transcriptome) data, plaque cohort. Ring 1 and ring 2 are normalized together.")
+}
+```
+
+## Biology-informed QC
+
+```{r bioQc}
+bq <- resFile("bioInfQc/plaque/case_tests.csv")
+if (file.exists(bq)) {
+    b <- read.csv(bq)
+    kable(data.frame(Case=b$case, `Plaque AOIs`=b$nHigh, `Control AOIs`=b$nRef,
+                     Difference=round(b$diff, 2), `Adjusted p`=pv(b$pAdj),
+                     Result=ifelse(b$pass, "kept", "excluded"), check.names=FALSE),
+          caption=paste0("Per case: is ", b$target[1], " (", b$assay[1], ") higher in ",
+                         b$high[1], " than in ", b$reference[1], "? Welch t-test, ",
+                         "p-values adjusted across cases."))
+}
+```
+
+```{r figQc, results="asis"}
+showFigures("qc")
+```
+
+# Differential expression
+
+```{r figDe, results="asis"}
+showFigures("de")
+```
+
+## Top proteins: plaque center vs control
+
+```{r topProtein}
+pf <- resFile(rp$proteinDe)
+if (file.exists(pf)) {
+    p <- read.csv(pf, check.names=FALSE)
+    names(p)[1] <- "Protein"
+    p$logFC <- -p$logFC   # the file is control vs plaque
+    p <- head(p[order(p$P.Value), ], rp$topN)
+    kable(data.frame(Protein=p$Protein, `log2 FC (plaque vs control)`=round(p$logFC, 2),
+                     `p-value`=pv(p$P.Value), `adjusted p`=pv(p$adj.P.Val),
+                     check.names=FALSE),
+          caption=paste0("Area normalization. From `", rp$proteinDe, "`."))
+}
+```
+
+## Top genes: plaque center vs control
+
+```{r topRna}
+gf <- resFile(rp$rnaDe)
+if (file.exists(gf)) {
+    g <- read.csv(gf, check.names=FALSE)
+    names(g)[1] <- "Gene"
+    g <- head(g[order(g$P.Value), ], rp$topN)
+    kable(data.frame(Gene=g$Gene, `log2 FC (plaque vs control)`=round(g$logFC, 2),
+                     `p-value`=pv(g$P.Value), `adjusted p`=pv(g$adj.P.Val),
+                     check.names=FALSE),
+          caption=paste0("From `", rp$rnaDe, "`."))
+}
+```
+
+# Pathway analysis
+
+KEGG pathways are downloaded when the pipeline runs, so KEGG results can
+differ slightly between runs made at different times. GO and Reactome come
+from R packages.
+
+```{r figPathway, results="asis"}
+showFigures("pathway")
+```
+
+# All parameters
+
+Every parameter of this run, as given in the experiment file:
+
+<details>
+<summary>Show `experiments/`r exCon$experiment`.yaml`</summary>
+
+```{r yaml, results="asis"}
+cat("```yaml\n", paste(readLines(file.path("experiments", paste0(exCon$experiment, ".yaml"))),
+                       collapse="\n"), "\n```\n", sep="")
+```
+
+</details>
+
+# Software
+
+```{r session}
+sessionInfo()
+```
