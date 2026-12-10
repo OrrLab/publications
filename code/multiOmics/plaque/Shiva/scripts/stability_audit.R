@@ -188,9 +188,36 @@ for(cohort in cohortNames){
     if(identical(cp[["assay"]], "areaNorm"))
         totalCounts <- totalCounts * cold$areaSf
     ct <- cor.test(iggGeo, totalCounts, method="spearman", exact=FALSE)
-    pT <- ggplot(data.frame(igg=iggGeo, total=totalCounts, group=grp),
+    ## 2026-12-10, Shiva: optional colour groups from the YAML
+    ## (iggTotalGroups, e.g. AT8 status x layer for the tangle cohort, as in
+    ## Fig 3E); otherwise colour by groupCol.
+    plotGrp <- grp
+    groupColors <- NULL
+    if(!is.null(cp[["iggTotalGroups"]])){
+        gDefs <- cp[["iggTotalGroups"]]
+        hits <- sapply(gDefs, function(g){
+            conds <- g[setdiff(names(g), "color")]
+            miss <- setdiff(names(conds), colnames(cold))
+            if(length(miss) > 0)
+                stop("[", task, "] iggTotalGroups: column(s) ", paste(miss, collapse=", "),
+                     " not in colData.")
+            Reduce(`&`, lapply(names(conds), function(cl)
+                as.character(cold[[cl]]) %in% as.character(conds[[cl]])))
+        })
+        hits <- matrix(hits, nrow=nrow(cold), dimnames=list(rownames(cold), names(gDefs)))
+        nHit <- rowSums(hits)
+        if(any(nHit != 1))
+            stop("[", task, "] iggTotalGroups: ", sum(nHit == 0), " AOIs in no group and ",
+                 sum(nHit > 1), " in more than one; each AOI must be in exactly one.")
+        plotGrp <- factor(colnames(hits)[max.col(hits)], levels=names(gDefs))
+        groupColors <- setNames(sapply(gDefs, `[[`, "color"), names(gDefs))
+        log_info("[{task}] {cohort}: igg_vs_total colours: ",
+                 paste(names(table(plotGrp)), table(plotGrp), sep="=", collapse=", "))
+    }
+    pT <- ggplot(data.frame(igg=iggGeo, total=totalCounts, group=plotGrp),
                  aes(x=igg, y=total, color=group)) +
         geom_point(size=1.8, alpha=0.8) + scale_x_log10() + scale_y_log10() +
+        { if(!is.null(groupColors)) scale_color_manual(name=NULL, values=groupColors) } +
         labs(title=paste0("IgG geomean vs total target counts (", cohort, ")"),
              subtitle=paste0("Spearman rho = ", round(ct$estimate, 3),
                              ", p = ", signif(ct$p.value, 3)),

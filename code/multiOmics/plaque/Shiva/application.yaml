@@ -67,3 +67,7 @@ params:
 
   deProteome:
     purpose: "2026-12-08, Shiva: protein DE with scripts/de_proteome.R, run once per cohort on proteinPass2 data (experiment 2026-12-08_reproduce_Sun). Older experiments use deProteom."
+
+  summaryReport:
+    purpose: "2026-12-09, Shiva: render an HTML summary of an experiment (pipeline, MAE structure, QC numbers, selected paper figures) from the outputs of the earlier tasks."
+

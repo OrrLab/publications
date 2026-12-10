@@ -194,6 +194,30 @@ for(cohort in cohortNames){
             theme(plot.title=element_text(face="bold"), legend.position="none")
         ggsave(file.path(savePath, "normFactors_dots.png"),
                plot=pSF, width=8, height=5, dpi=300)
+
+        ## 2026-12-10, Shiva: Fig 2G as in the paper: all AOIs of the cohort
+        ## in one panel (plaque centers and rings together), HK / NegNorm /
+        ## Area in the project colours. Horizontal jitter only (vertical
+        ## jitter would move values on the log axis), with a fixed seed so
+        ## the dots land in the same place on every run.
+        pal <- paramsCom$colPalette
+        methodCols <- c(HK=pal$orange, NegNorm=pal$blue, Area=pal$red)
+        poolDf <- sfDf[sfDf$Method %in% names(methodCols) & !is.na(sfDf$SF), ]
+        poolDf$Method <- factor(as.character(poolDf$Method),
+                                levels=intersect(names(methodCols), levels(sfDf$Method)))
+        pow10 <- function(b) parse(text=paste0("10^", signif(log10(b), 2)))
+        pSFpool <- ggplot(poolDf, aes(x=Method, y=SF, color=Method)) +
+            geom_point(position=position_jitter(width=0.35, height=0,
+                                                seed=paramsCom$seed),
+                       size=0.5) +
+            scale_color_manual(values=methodCols) +
+            scale_y_log10(breaks=10^seq(-3, 3, by=0.5), labels=pow10) +
+            labs(x=NULL, y="Normalization factor") +
+            theme_classic(base_size=11) +
+            theme(legend.position="none",
+                  axis.text=element_text(color="black"))
+        ggsave(file.path(savePath, "normFactors_pooled.png"),
+               plot=pSFpool, width=3.6, height=3.2, dpi=600)
         write.csv(cold1[, c(sfCols, facetCol), drop=FALSE],
                   file=file.path(savePath, "normFactors.csv"))
     }

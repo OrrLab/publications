@@ -188,7 +188,10 @@ boxplot(log(geneMatQ1+1), outline=FALSE, las=2,
 boxplot(log(q3Exp+1), outline = FALSE, las=2,
         main="After Q3 normalization", ylab="log2(norm + 1)")
 dev.off()
-par(mfrow = c(1, 1))
+## 2026-12-10, Shiva: removed par(mfrow = c(1, 1)) here. Called after
+## dev.off() it opened a new default device (Rplots.pdf) that stayed open for
+## the later tasks and moved the volcano labels in deWta. A new png() device
+## starts with mfrow = c(1, 1) anyway.
 
 ##Detection rate
 geneDetectRate <- rowMeans(detectedMat)

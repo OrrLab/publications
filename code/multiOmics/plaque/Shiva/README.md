@@ -89,7 +89,7 @@ source("reproduce_pipeline.R")
 ```
 
 The first time, it installs the R packages it needs that you do not have yet
-(from CRAN and Bioconductor). Then it runs 10 steps (we call them tasks) one
+(from CRAN and Bioconductor). Then it runs 11 steps (we call them tasks) one
 after another, and prints its progress. It does not ask you anything. At the end you see:
 
 ```
@@ -97,6 +97,13 @@ Done in 12 mins. Results: .../publications/result/plaque/2026-12-08_reproduce_Su
 ```
 
 ### Step 4. Look at the results
+
+**Start with the summary page**,
+`publications/result/plaque/2026-12-08_reproduce_Sun/summaryReport/summary_report.html`
+(open it in a web browser).
+It explains the pipeline and the data, and shows the main results. Making it
+needs pandoc, which comes with RStudio; without pandoc this one step is
+skipped with a message, and everything else still runs.
 
 The results are in `publications/result/plaque/2026-12-08_reproduce_Sun/`, one
 folder per task:
@@ -113,6 +120,7 @@ folder per task:
 | `prepWTA` | Reads the RNA (whole transcriptome) data and keeps AOIs that pass QC | `wta_aoi_qc.csv`, `Center/`, `Ring/` |
 | `normalizationWta` | RNA normalization | `Center/`, `Ring/`: `normLogExp.RData`, plots |
 | `deWta` | RNA DE (plaque vs control) for the center and the two rings | `DE_plaqueVsControl_*.csv`, heatmaps |
+| `summaryReport` | One web page summarizing the run: the pipeline, the data structure (MAE), QC numbers and key paper figures | `summary_report.html` |
 
 Every task folder also has the exact parameters it used
 (`params_<task>_<time>.yaml`). All parameters come from

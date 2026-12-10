@@ -17,7 +17,8 @@
 ## Output per cohort, in <experimentPath>/bioInfQc/<cohort>/:
 ##   aoi_exclusions.csv  AOIs to drop (column Samples), read by proteinPass2.
 ##   case_tests.csv      per-case test results, for human review.
-##   target_by_case.png  target by case and group (Fig 4C).
+##   target_by_case.png  target by case and group, every AOI (boxplots).
+##   target_by_case_bars.png  the same as in the paper (Fig 4C), if barPlot is set.
 ## A cohort whose params are NULL is not tested and gets an empty exclusion list.
 
 ## Timing:
@@ -172,6 +173,58 @@ for(cohort in cohortNames){
         theme(plot.title=element_text(face="bold"), legend.position="none")
     ggsave(file.path(savePath, "target_by_case.png"), plot=p1,
            width=2.2 * length(cases) + 1, height=4.5, dpi=300)
+
+    ## 2026-12-10, Shiva: Fig 4C as in the paper: horizontal bars, mean +/-
+    ## SEM of the target per case and group, cases top to bottom in
+    ## barPlot$caseOrder, adjusted p (same as case_tests.csv) for passing cases.
+    bp <- cp[["barPlot"]]
+    if(!is.null(bp)){
+        caseOrder <- intersect(unlist(bp$caseOrder), unique(plotDf$case))
+        grpLab <- unlist(bp$groupLabels)[c(hiGroup, refGroup)]
+        barDf <- do.call(rbind, lapply(split(plotDf, list(plotDf$case, plotDf$group), drop=TRUE),
+            function(d) data.frame(case=d$case[1], group=as.character(d$group[1]),
+                                   mean=mean(d$value, na.rm=TRUE),
+                                   sem=sd(d$value, na.rm=TRUE) / sqrt(sum(!is.na(d$value))))))
+        barDf <- barDf[barDf$case %in% caseOrder, ]
+        barDf$fillKey <- paste(barDf$case, barDf$group)
+        fillCols <- unlist(lapply(caseOrder, function(cs)
+            setNames(unlist(bp$colors[[cs]]), paste(cs, c(hiGroup, refGroup)))))
+        darker <- function(cl) { m <- grDevices::col2rgb(cl) * 0.7
+            grDevices::rgb(m[1, ], m[2, ], m[3, ], maxColorValue=255) }
+        barDf$case <- factor(barDf$case, levels=caseOrder)
+        barDf$group <- factor(grpLab[barDf$group], levels=rev(grpLab))   ## plaque on top
+        pFmt <- function(p) ifelse(p < 1e-4, "< 0.0001",
+                            ifelse(p < 1e-3, format(signif(p, 1), scientific=FALSE),
+                                   format(round(p, 3), nsmall=3)))
+        tops <- tapply(barDf$mean + barDf$sem, barDf$case, max)
+        pDf <- tests[tests$pass & tests$case %in% caseOrder, ]
+        pDf <- data.frame(case=factor(pDf$case, levels=caseOrder),
+                          x=tops[pDf$case] + 0.6, label=pFmt(pDf$pAdj))
+        xMax <- ceiling(max(c(tops, 0), na.rm=TRUE) / 5) * 5
+        pBar <- ggplot(barDf, aes(x=mean, y=group)) +
+            geom_col(aes(fill=fillKey), width=0.75) +
+            geom_errorbar(aes(xmin=mean, xmax=mean + sem, color=fillKey),
+                          width=0.35, orientation="y") +
+            { if(nrow(pDf) > 0) list(
+                geom_segment(data=pDf, aes(x=x, xend=x, y=0.6, yend=2.4),
+                             inherit.aes=FALSE),
+                geom_text(data=pDf, aes(x=x + 0.25, y=1.5, label=label),
+                          inherit.aes=FALSE, hjust=0, size=3.6)) } +
+            facet_grid(case ~ ., switch="y") +
+            scale_fill_manual(values=fillCols) +
+            scale_color_manual(values=darker(fillCols) |> setNames(names(fillCols))) +
+            scale_x_continuous(limits=c(0, xMax), breaks=seq(0, xMax, 5),
+                               expand=expansion(mult=c(0, 0.02))) +
+            labs(x=bp$xLabel, y=NULL) +
+            theme_classic(base_size=12) +
+            theme(legend.position="none", strip.placement="outside",
+                  strip.background=element_blank(),
+                  strip.text.y.left=element_text(angle=0, size=12),
+                  axis.text=element_text(color="black"),
+                  panel.spacing=unit(0.3, "lines"))
+        ggsave(file.path(savePath, "target_by_case_bars.png"), plot=pBar,
+               width=6.5, height=4.2, dpi=600)
+    }
 }
 
 print(paste0("The ", task, " task took:"))

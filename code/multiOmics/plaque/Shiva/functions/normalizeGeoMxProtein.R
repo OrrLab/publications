@@ -627,7 +627,8 @@ ggsave(file.path(savePath, "C2_hk_CV_bySegment.png"), plot=pC2, width=max(6,
         geom_point(size=2.4, alpha=0.85) +
         ggrepel::geom_text_repel(data=dplyr::filter(qcDf, Remove),
             aes(label=Samples), size=2.5,
-            show.legend=FALSE, max.overlaps=20) +
+            show.legend=FALSE, max.overlaps=20,
+            seed=42, max.time=60) +   ## Shiva, 2026-12-10: same label placement on every run (fixed seed; max.iter, not CPU time, ends the search)
         geom_hline(yintercept=c(-rleMedThresh, rleMedThresh),
                    linetype="dashed", color="red", linewidth=0.6) +
         geom_vline(xintercept=totalSigZThresh,

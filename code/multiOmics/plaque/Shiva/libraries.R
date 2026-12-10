@@ -67,5 +67,6 @@ log_formatter(formatter_glue)
 futile.logger::flog.threshold(futile.logger::ERROR, name="VennDiagramLogger")
 ## Used only as pkg::fun(): installed if missing, not attached.
 called <- caLibraries(packages=c("GGally", "rlang", "tidyr", "tibble", "ggrepel",
-                                 "scales", "rstatix", "stringr"),
+                                 "scales", "rstatix", "stringr", "rmarkdown",
+                                 "knitr", "ragg"),
                       doCalling=FALSE)

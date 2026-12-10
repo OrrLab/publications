@@ -76,6 +76,10 @@ for(n1 in names(p1)){
     deDat$comparison <- n1
     deDat$logFC <- -deDat$logFC   ## flip: HC3vsHP3 → HP3vsHC3 (plaque vs
     ## control)
+    ## 2026-12-10, Shiva: flip t too, so its sign matches logFC in the saved
+    ## DE_plaqueVsControl_*.csv (P.Value, adj.P.Val and B do not depend on
+    ## the direction).
+    deDat$t <- -deDat$t
 
     top10 <- deDat %>% slice_max(order_by = abs(logFC), n = 10)
     topGenes <- rownames(top10)

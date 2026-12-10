@@ -307,6 +307,39 @@ grid.draw(vennGrob)
 dev.off()
 log_info("Venn diagram saved: {vennFile}")
 
+## 2026-12-10, Shiva: Venn as in the paper (Figs 2H, 3F) when vennPaper is
+## set: three equal circles (not area-scaled), sets in vennPaper$order (1st
+## top left, 2nd top right, 3rd bottom), project colours, black labels, no
+## title. Without vennPaper$comparisons: all comparisons together
+## (venn_DE_methods_paper.png); with it: one per listed comparison
+## (venn_DE_methods_paper_<comparison>.png, below).
+vp <- taskParams$vennPaper
+drawVennPaper <- function(sets, outFile){
+    vOrder <- intersect(unlist(vp$order), names(sets))
+    if(length(vOrder) != 3)
+        stop("[", task, "] vennPaper$order must name 3 of the methods: ",
+             paste(names(sets), collapse=", "))
+    vCols <- unlist(vp$colors)[vOrder]
+    mkVenn <- function(alpha) venn.diagram(x=sets[vOrder], filename=NULL,
+        scaled=FALSE, euler.d=FALSE,
+        fill=unname(vCols), alpha=alpha, col="transparent",   ## no outline
+        cex=1.6, fontfamily="sans",
+        cat.cex=1.6, cat.fontfamily="sans", cat.col="black",
+        cat.pos=c(-25, 25, 180), cat.dist=c(0.06, 0.06, 0.04),
+        margin=0.06)
+    ## Palette colours (same as normFactors_pooled) at vennPaper$alpha
+    ## (default 0.7: lighter fills, overlaps blend, as in the paper). ragg,
+    ## not png(): the macOS Quartz png() device shifts colours (#DE9960 came
+    ## out as #D5874E).
+    vAlpha <- if(is.null(vp$alpha)) 0.7 else vp$alpha
+    ragg::agg_png(outFile, width=2000, height=2000, res=400)
+    grid.draw(mkVenn(vAlpha))
+    dev.off()
+    log_info("Paper-style Venn saved: {outFile}")
+}
+if(!is.null(vp) && is.null(vp$comparisons))
+    drawVennPaper(deByMethod, file.path(baseDeDir, "venn_DE_methods_paper.png"))
+
 ## 2026-12-08: one Venn per comparison as well (Fig 2H is plaque Center only).
 if(length(names(allResults[[1]])) > 1){
     for(comp in names(allResults[[1]])){
@@ -329,6 +362,9 @@ if(length(names(allResults[[1]])) > 1){
             width=2400, height=2400, res=300)
         grid.draw(vennGrob)
         dev.off()
+        if(!is.null(vp) && comp %in% unlist(vp$comparisons))
+            drawVennPaper(deByComp, file.path(baseDeDir,
+                                              paste0("venn_DE_methods_paper_", comp, ".png")))
     }
 }
 

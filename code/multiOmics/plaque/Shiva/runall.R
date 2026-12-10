@@ -154,6 +154,12 @@ if("deWta" %in% tasks) {
     }
 }
 
+## Shiva, 2026-12-09: HTML summary of the experiment, from the outputs above.
+if("summaryReport" %in% tasks) {
+    setTask("summaryReport")
+    source("./scripts/summary_report.R")
+}
+
 print("The plaque multiomics pipeline took:")
 print(Sys.time()-pipelineStart)
 beep(sound=2)

@@ -55,6 +55,10 @@
 #' @param subtitleFontSize point size for the subtitle. Default 12 (was 8).
 #' @param labelFontSize point size for the ggrepel feature-name labels.
 #'   Default 5 (was 3).
+#' @param labelSeed integer. Seed for ggrepel's label placement, so labels
+#'   land in the same place on every run, whatever ran before. Default 42.
+#'   NA uses R's random state (positions then vary between runs). The label
+#'   search is also ended by its step count, not by time (max.time = 60).
 #' @param legendFontSize point size for the legend text. Default 13.
 #' @param showGrid logical. Draw panel gridlines? Default FALSE --
 #'   publication figures read cleaner without them (was TRUE/theme_bw
@@ -178,6 +182,7 @@ makeVolcano <- function(tab, grp1, grp2, pvThreshold, subtitleText,
                         pointSize = 1.8,
                         baseFontSize = 16, titleFontSize = 18,
                         subtitleFontSize = 12, labelFontSize = 5,
+                        labelSeed = 42,
                         legendFontSize = 13, showGrid = FALSE,
                         labelGenes = NULL,
                         upColor = "#D73027", downColor = "#4575B4",
@@ -252,7 +257,11 @@ makeVolcano <- function(tab, grp1, grp2, pvThreshold, subtitleText,
             fontface = labelFontFace,
             max.overlaps = 30, box.padding = 0.4,
             segment.color = "grey50", segment.size = 0.3,
-            na.rm = TRUE, direction = "both") +
+            na.rm = TRUE, direction = "both",
+            ## Shiva, 2026-12-10: same label placement on every run. A fixed
+            ## seed, and a time limit high enough that max.iter (10000 steps)
+            ## always ends the search (the default 0.5 s depends on CPU load).
+            seed = labelSeed, max.time = 60) +
         scale_color_manual(name = NULL,
             breaks = unname(keyBreaks[legendOrder]),
             values = setNames(c(upColor, downColor, nsColor),
@@ -271,5 +280,12 @@ makeVolcano <- function(tab, grp1, grp2, pvThreshold, subtitleText,
             legend.text = element_text(size = legendFontSize),
             panel.grid = if (showGrid) ggplot2::element_line() else ggplot2::element_blank())
 
+    ## Shiva, 2026-12-10: ggplot2 caches text descent per device type and
+    ## font but not per resolution, so a plot saved earlier in the session at
+    ## another dpi shifts this panel by a pixel and moves the labels. Empty
+    ## that cache so the figure is the same whatever ran before it.
+    descentCache <- get0("descent_cache", envir=asNamespace("ggplot2"), inherits=FALSE)
+    if (is.environment(descentCache))
+        rm(list=ls(descentCache, all.names=TRUE), envir=descentCache)
     ggsave(outFile, plot=pp1, width = width, height = height, dpi = dpi)
 }

@@ -1,6 +1,7 @@
 purpose: "Reproduce all R-generated results of Sun, Hudson et al."
 tasks: ["prepRaw", "proteinPass1", "bioInfQc", "stabilityAudit", "proteinPass2",
-        "deProteome", "pathwayDe", "prepWTA", "normalizationWta", "deWta"]
+        "deProteome", "pathwayDe", "prepWTA", "normalizationWta", "deWta",
+        "summaryReport"]
 dataset: plaqueMultiOmics
 
 params:
@@ -91,6 +92,17 @@ params:
       ## Optional: a CSV with a 'Samples' column that replaces the automatic
       ## exclusions (a reviewed, human decision). Path relative to the dataset folder.
       overrideExclusions: NULL
+      ## Fig 4C as in the paper (target_by_case_bars.png): mean +/- SEM per
+      ## case, adjusted p shown for the cases that pass. NULL: no bar chart.
+      barPlot:
+        caseOrder: ["ALS", "DLB", "AD", "NDC"]       ## top to bottom
+        groupLabels: {HP_1: "Plaque", HC_1: "Control"}
+        colors:                                     ## [expected high, reference]
+          ALS: ["#F4B6A0", "#F4B6A0"]
+          DLB: ["#4A8CC4", "#A5C6E2"]
+          AD:  ["#A1281E", "#D08584"]
+          NDC: ["#1F4A96", "#879DC8"]
+        xLabel: "Log2(Aβ1-42 GeoMx count, area-normalized)"
     tangle: NULL                     ## no biology-informed QC in the paper
 
   stabilityAudit:
@@ -124,6 +136,15 @@ params:
       ## The paper used raw counts because the tangle ROIs are the same size
       ## (areas 385-600 um2, CV 2.8%).
       chosenMethod: "Raw"
+      ## Colours of igg_vs_total.png (Fig 3E): AT8 status x cortical layer.
+      ## Each group: its colour and the colData values its AOIs must have
+      ## (quoted: L2/L5 hold the text "True"/"False"). Every AOI must fall in
+      ## exactly one group. Leave out to colour by groupCol.
+      iggTotalGroups:
+        Ctrl_L2:   {color: "#1F3F94", AT8Status: "AT8Neg", L2: "True"}
+        Tangle_L2: {color: "#A3262A", AT8Status: "AT8Pos", L2: "True"}
+        Ctrl_L5:   {color: "#5B9BD5", AT8Status: "AT8Neg", L5: "True"}
+        Tangle_L5: {color: "#EE7F56", AT8Status: "AT8Pos", L5: "True"}
 
   proteinPass2:
     ## Same settings as proteinPass1 (YAML anchor), applied after dropping the
@@ -149,6 +170,13 @@ params:
       batch: "ScanLabel"
       confounds: "BrainRegion"
       pvCol: "P.Value"               ## as in the paper; reviewer 2 flagged this
+      ## Fig 2H as in the paper (venn_DE_methods_paper_Center.png); same
+      ## layout as the tangle Venn (Fig 3F).
+      vennPaper:
+        comparisons: ["Center"]
+        order: ["HK", "Area", "NegNorm"]
+        colors: {HK: "#DE9960", Area: "#B73F42", NegNorm: "#436C85"}
+        alpha: 0.7                   ## fill opacity (1 = full palette colour)
     tangle:
       methods: ["NegNorm", "HK", "Raw"]   ## as in Figs 3F, 3G
       mainVar: "AT8Status"
@@ -157,6 +185,12 @@ params:
       batch: NULL
       confounds: NULL
       pvCol: "adj.P.Val"             ## BH < 0.05 (Fig 3F to be redrawn at 0.05)
+      ## Fig 3F as in the paper (venn_DE_methods_paper.png): equal circles,
+      ## 1st set top left, 2nd top right, 3rd bottom. NULL: not drawn.
+      vennPaper:
+        order: ["HK", "Raw", "NegNorm"]
+        colors: {HK: "#DE9960", Raw: "#B73F42", NegNorm: "#436C85"}
+        alpha: 0.7                   ## fill opacity (1 = full palette colour)
 
   pathwayDe:
     ## Runs scripts/pathway_de.R (runPathwayAnalysis: GSEA + ORA) once per
@@ -239,3 +273,54 @@ params:
     batch: "slide_name"
     confounds: "Tissue_Type"
     legends: NULL
+
+  summaryReport:
+    ## Runs scripts/summary_report.R: renders rmd into
+    ## <experimentPath>/summaryReport/summary_report.html. It only reads the
+    ## outputs of the tasks above, so run it last. Needs pandoc (comes with
+    ## RStudio); without it the task is skipped with a message.
+    rmd: "reports/summary_report.Rmd"
+    ## Figures shown, by report section (qc, de, pathway), in this order.
+    ## file is relative to the experiment's result folder.
+    figures:
+      - section: "qc"
+        fig: "4C"
+        file: "bioInfQc/plaque/target_by_case_bars.png"
+        caption: "Biology-informed QC. Amyloid-beta 1-42 (log2, area-normalized; mean and SEM) in plaque centers (HP_1) vs control centers (HC_1) of each case, with Bonferroni-adjusted Welch t-test p for the cases that pass. Cases whose plaques are not enriched for amyloid (DLB, NDC) have their plaque AOIs excluded."
+      - section: "qc"
+        fig: "2G"
+        file: "proteinPass2/plaque/normFactors_pooled.png"
+        caption: "Normalization factor per AOI for each method (HK, NegNorm, Area), plaque centers and rings together, as in the paper."
+      - section: "qc"
+        fig: "3E"
+        file: "stabilityAudit/tangle/igg_vs_total.png"
+        caption: "Tangle cohort: IgG geometric mean vs total target counts per AOI, coloured by AT8 status and cortical layer (L2, L5); whether the IgGs track the nonspecific signal."
+      - section: "de"
+        fig: "3F"
+        file: "deProteome/tangle/batch=/confounding=/venn_DE_methods_paper.png"
+        caption: "Tangle cohort: proteins DE between AT8+ and AT8- AOIs (BH-adjusted p < 0.05) under each normalization (HK, Raw, NegNorm), and their overlap."
+      - section: "de"
+        fig: "2H"
+        file: "deProteome/plaque/batch=ScanLabel/confounding=BrainRegion/venn_DE_methods_paper_Center.png"
+        caption: "Plaque centers vs control centers: proteins DE (nominal p < 0.05, as in the paper) under each normalization (HK, Area, NegNorm), and their overlap."
+      - section: "de"
+        fig: "7D"
+        file: "deProteome/plaque/batch=ScanLabel/confounding=BrainRegion/Area/bubble_DE_allZones.png"
+        caption: "Protein DE (Area normalization), plaque vs control, in the plaque center and the two rings."
+      - section: "de"
+        fig: "7E"
+        file: "deWta/batch=slide_name_confounding=Tissue_Type/volcano_Center.png"
+        caption: "RNA (WTA) DE, plaque center vs control; top 10 genes by p-value labelled."
+      - section: "pathway"
+        fig: "2I"
+        file: "pathwayDe/plaque/GO_BP_NES_byMethod_Center.png"
+        caption: "GO biological process GSEA of plaque-center protein DE under each normalization method."
+      - section: "pathway"
+        fig: "3G"
+        file: "pathwayDe/tangle/GO_BP_NES_byMethod_7704_AD_w_NP_Gx2.png"
+        caption: "GO biological process GSEA of tangle (AT8+ vs AT8-) protein DE under each normalization method."
+    ## Top hits tables.
+    proteinDe: "deProteome/plaque/batch=ScanLabel/confounding=BrainRegion/Area/Center/HC_1vsHP_1.csv"
+    rnaDe: "deWta/batch=slide_name_confounding=Tissue_Type/DE_plaqueVsControl_Center.csv"
+    topN: 10
+

@@ -22,7 +22,7 @@ reproduceStart <- Sys.time()
 presetExperiment <- "2026-12-08_reproduce_Sun"
 presetTasks <- c("prepRaw", "proteinPass1", "bioInfQc", "stabilityAudit",
                  "proteinPass2", "deProteome", "pathwayDe", "prepWTA",
-                 "normalizationWta", "deWta")
+                 "normalizationWta", "deWta", "summaryReport")
 
 ## logger prints the progress messages, so it is loaded first, with glue:
 ## logger only uses its glue formatter (which all the scripts expect) if glue
