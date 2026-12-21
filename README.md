@@ -10,5 +10,5 @@ Spatial Multi-Omics Workflow and Analytical Guidelines for Alzheimer’s Neuropa
    * **To reproduce the results**, start with
      [`code/multiOmics/plaque/Shiva/README.md`](code/multiOmics/plaque/Shiva/README.md).
      It explains step by step how to get the input data, run the pipeline and
-     check the results. Code version used for the paper: tag `plaque-sun-v1.0`.
+     check the results. Code version used for the paper: tag `plaque-sun-v1.3`.
 
