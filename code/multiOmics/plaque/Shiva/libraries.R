@@ -43,7 +43,7 @@ for(f in c("performDEs", "performDE", "deLimma", "correctBatchEffect",
 for(f in c("runPathwayAnalysis", "makeCorrPairsPlot", "makeVolcano",
            "normalizeGeoMxProtein", "buildSampleMap", "buildPrimaryColData",
            "buildGeoMxMAE", "buildGeoMxSE", "cleanYaml", "cleaNamesGeomx",
-           "geoMean", "readDeFile", "getInputData"))
+           "geoMean", "readDeFile", "getInputData", "selectInputFile"))
     source(file.path(functionsDir, paste0(f, ".R")))
 
 ## Libraries:

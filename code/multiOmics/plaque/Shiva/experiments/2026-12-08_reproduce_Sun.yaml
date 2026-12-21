@@ -1,5 +1,5 @@
 purpose: "Reproduce all R-generated results of Sun, Hudson et al."
-tasks: ["prepRaw", "proteinPass1", "bioInfQc", "stabilityAudit", "proteinPass2",
+tasks: ["downloadGeo", "prepRaw", "proteinPass1", "bioInfQc", "stabilityAudit", "proteinPass2",
         "deProteome", "pathwayDe", "prepWTA", "normalizationWta", "deWta",
         "summaryReport"]
 dataset: plaqueMultiOmics
@@ -7,7 +7,10 @@ dataset: plaqueMultiOmics
 params:
   common:
     seed: 135
+    ## The input is rawFile (both cohorts) if it is in the data folder, else
+    ## geoFile, which the task downloadGeo gets from GEO (plaque cohort only).
     rawFile: "Initial_Dataset_Updated_7-9-26.xlsx"
+    geoFile: "GSE361338_Initial_Dataset_plaque.xlsx"
     ## Each cohort gets its own output folder so plaque and tangle never
     ## overwrite each other's mae.rds / normSe.rds.
     cohorts:

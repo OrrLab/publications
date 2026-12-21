@@ -27,11 +27,19 @@ suppressPackageStartupMessages(library(MultiAssayExperiment))
 res <- exCon$experimentPath
 rp <- taskParams
 resFile <- function(f) file.path(res, f)
+## Cohorts of the paper that the input file (GEO) does not contain, if any.
+notInInput <- exCon$cohortsNotInInput
 
 ## Prints the figures of one report section, as listed in the yaml.
 showFigures <- function(section) {
     for (f in Filter(function(x) x$section == section, rp$figures)) {
         path <- resFile(f$file)
+        skipped <- intersect(strsplit(f$file, "/")[[1]], notInInput)
+        if (length(skipped) > 0) {
+            cat("\n\n**Figure ", f$fig, ".** *Not made: the input file of this ",
+                "run does not contain the ", skipped, " cohort.*\n\n", sep="")
+            next
+        }
         cat("\n\n**Figure ", f$fig, ".** ", f$caption, "\n\n", sep="")
         if (file.exists(path))
             cat("![](", path, "){width=100%}\n\n", sep="")
@@ -75,6 +83,7 @@ if (file.exists(pipeFig))
 
 | Task | What it does |
 |---|---|
+| `downloadGeo` | Gets the input Excel file from GEO (GSE361338) if it is not in the data folder, and checks that it is the right file. |
 | `prepRaw` | Reads the Excel file and builds one MultiAssayExperiment (MAE) with the protein and RNA data of every AOI. |
 | `proteinPass1` | Protein QC (IgG choice, AOI QC, limit-of-quantification filter) and three normalizations: Area, housekeeping proteins (HK) and IgGs (NegNorm). |
 | `bioInfQc` | Biology-informed QC: per case, plaque AOIs must have more amyloid-beta 1-42 than that case's control AOIs; AOIs of failing cases are excluded. |
@@ -237,6 +246,13 @@ The paper analyses two cohorts of AOIs, set in the experiment file: **plaque**
 (the center/ring segments) and **tangle** (the full ROIs of scan
 `7704_AD_w_NP_Gx2`).
 
+```{r cohortsNotInInput, results="asis"}
+if (length(notInInput) > 0)
+    cat("**This run used `", rp$rawFile, "`, which does not contain the ",
+        paste(notInInput, collapse=", "), " cohort, so all analyses of that ",
+        "cohort were skipped.**\n\n", sep="")
+```
+
 ```{r aoiCounts}
 cd <- as.data.frame(colData(mae))
 cd$Cohort <- ifelse(cd$SegmentLabel == "Full ROI", "tangle", "plaque")
@@ -297,6 +313,7 @@ yamlKey <- c(protSe=NA, iggNames="igGs", hkNames="hkPr", loqMinFrac="loqMinFrac"
              totalSigZThresh="totalSigZThresh", removeOutliers=NA, normMethods="normMethods",
              segmentCol="segmentCol")
 val <- function(cohort, a) {
+    if (a == "protSe" && cohort %in% notInInput) return("(not in the input file)")
     if (a == "protSe") return(paste0(sapply(c("proteinPass1", "proteinPass2"), function(t) {
         f <- resFile(file.path(t, cohort, "summary.csv"))
         if (file.exists(f)) read.csv(f)$aoisEnteringQc else NA }), " AOIs", c(" (pass 1)", " (pass 2)"),
@@ -329,7 +346,8 @@ if (file.exists(ns)) {
 
 ```{r qcProtein}
 qc <- do.call(rbind, lapply(
-    c("proteinPass1/plaque", "proteinPass1/tangle", "proteinPass2/plaque", "proteinPass2/tangle"),
+    file.path(rep(c("proteinPass1", "proteinPass2"), each=length(rp$cohorts)),
+              names(rp$cohorts)),
     function(d) { f <- resFile(file.path(d, "summary.csv")); if (file.exists(f)) read.csv(f) }))
 if (!is.null(qc))
     kable(qc[, c("task", "cohort", "aoisInCohort", "aoisRemovedByBioQc", "aoisRemovedByQc",

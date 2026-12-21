@@ -8,9 +8,11 @@
 ##
 ## It runs the paper's experiment (experiments/2026-12-08_reproduce_Sun.yaml,
 ## where every parameter is) with runall.R, without asking anything. Paths:
-##   input    <this folder>/data/multiomics/Plaque-Multiomic-Data/Initial_Dataset_Updated_7-9-26.xlsx
-##            (downloaded from GEO if missing, once its link is set in
-##            application.yaml; checked against its md5 either way)
+##   input    <this folder>/data/multiomics/Plaque-Multiomic-Data/GSE361338_Initial_Dataset_plaque.xlsx
+##            (task downloadGeo: downloaded from GEO, GSE361338, if missing;
+##            plaque cohort only, so the tangle cohort is skipped). If the
+##            complete workbook, Initial_Dataset_Updated_7-9-26.xlsx, is in
+##            that folder, it is used instead, with both cohorts.
 ##   results  <publications folder>/result/plaque/2026-12-08_reproduce_Sun/<task>/
 ## Missing CRAN/Bioconductor packages are installed (libraries.R), and so is
 ## pandoc, for the summary report, if the computer has none
@@ -22,9 +24,9 @@ reproduceStart <- Sys.time()
 ## The paper's experiment and its tasks, in order. To rerun only some tasks,
 ## keep the earlier tasks' results and shorten this vector.
 presetExperiment <- "2026-12-08_reproduce_Sun"
-presetTasks <- c("prepRaw", "proteinPass1", "bioInfQc", "stabilityAudit",
-                 "proteinPass2", "deProteome", "pathwayDe", "prepWTA",
-                 "normalizationWta", "deWta", "summaryReport")
+presetTasks <- c("downloadGeo", "prepRaw", "proteinPass1", "bioInfQc",
+                 "stabilityAudit", "proteinPass2", "deProteome", "pathwayDe",
+                 "prepWTA", "normalizationWta", "deWta", "summaryReport")
 
 ## logger prints the progress messages, so it is loaded first, with glue:
 ## logger only uses its glue formatter (which all the scripts expect) if glue

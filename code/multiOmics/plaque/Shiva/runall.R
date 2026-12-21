@@ -41,6 +41,12 @@ setTask <- function(task1){
     set.seed(paramsCom$seed)
 }
 
+## The task downloadGeo gets and checks the input file. A run without that task
+## (e.g. only the last tasks) still needs the right file, so it is checked here.
+if(!"downloadGeo" %in% tasks && !is.null(paramsCom$rawFile))
+    getInputData(dataDir=dataPath, fileName=paramsCom$rawFile,
+                 sources=exCon$dataset$rawFiles)
+
 if("preProteomics" %in% tasks) {
     setTask("preProteomics")
     source("./scripts/prep_proteomics.R")
@@ -54,6 +60,11 @@ if("deProteom" %in% tasks) {
 if("astVis" %in% tasks) {
     setTask("astVis")
     source("./scripts/ast_vis.R")
+}
+
+if("downloadGeo" %in% tasks) {
+    setTask("downloadGeo")
+    source("./scripts/download_geo.R")
 }
 
 if("prepRaw" %in% tasks) {

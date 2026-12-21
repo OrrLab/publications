@@ -30,6 +30,11 @@ exCon$taskPathS <- setNames(
 log_info("Data folder:    ", exCon$datasetPath)
 log_info("Results folder: ", exCon$experimentPath)
 
+## Input file: the complete workbook if it is in the data folder, otherwise
+## the GEO file, without the cohorts it does not contain. The file itself is
+## downloaded and checked in runall.R (task downloadGeo).
+exCon <- selectInputFile(exCon)
+
 ## Settings:
 paramsCom <- exCon$params$common
 set.seed(paramsCom$seed)
@@ -38,9 +43,3 @@ set.seed(paramsCom$seed)
 dataPath <- file.path(exCon$datasetPath)
 experimentPath <- file.path(exCon$experimentPath)
 dir.create(experimentPath, recursive=TRUE, showWarnings=FALSE)
-
-## Input file: downloaded if missing and its link is known, and checked
-## against its md5 if known (see rawFiles in application.yaml).
-if(!is.null(paramsCom$rawFile))
-    getInputData(dataDir=dataPath, fileName=paramsCom$rawFile,
-                 sources=exCon$dataset$rawFiles)
